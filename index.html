@@ -3,18 +3,34 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pendaftaran Atlet - CDSC Management System v10</title>
+<title>CDSC Management System v10</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
     * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, sans-serif; }
     body { background:#f0f9ff; font-size:13px; color:#0f172a; min-height:100vh; padding-bottom:30px; }
-    .login-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; z-index:9999; }
-    .login-overlay.show { display:flex; }
-    .login-box { background:#fff; padding:30px; border-radius:12px; width:100%; max-width:350px; box-shadow:0 10px 25px rgba(0,0,0,.2); text-align:center; }
-    .login-box h2 { color:#075985; margin-bottom:20px; }
-    .login-box input { width:100%; padding:10px; margin-bottom:10px; border:1.5px solid #cbd5e1; border-radius:6px; text-align:center; }
+    
+    /* --- AUTH PAGE STYLES --- */
+    .auth-wrapper { position:fixed; inset:0; background:#e2e8f0; display:flex; align-items:center; justify-content:center; z-index:9999; padding:20px; }
+    .auth-card { background:#fff; padding:30px; border-radius:12px; width:100%; max-width:400px; box-shadow:0 10px 25px rgba(0,0,0,.1); }
+    .auth-tabs { display:flex; background:#f1f5f9; border-radius:8px; padding:4px; margin-bottom:25px; }
+    .auth-tab { flex:1; padding:10px; text-align:center; font-weight:800; font-size:13px; border:none; background:transparent; border-radius:6px; cursor:pointer; color:#64748b; transition:0.2s; }
+    .auth-tab.active { background:#0284c7; color:#fff; box-shadow:0 2px 5px rgba(2,132,199,0.3); }
+    .auth-form { display:none; }
+    .auth-form.active { display:block; }
+    .input-group { margin-bottom:15px; position:relative; }
+    .input-group label { display:block; font-size:11px; font-weight:800; color:#64748b; margin-bottom:5px; text-transform:uppercase; }
+    .input-group input { width:100%; padding:12px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:14px; outline:none; }
+    .input-group input:focus { border-color:#0284c7; }
+    .eye-icon { position:absolute; right:12px; top:32px; cursor:pointer; color:#94a3b8; font-size:16px; }
+    .btn-auth { width:100%; padding:14px; background:#0284c7; color:#fff; font-size:14px; font-weight:800; border:none; border-radius:8px; cursor:pointer; margin-top:10px; transition:0.2s; }
+    .btn-auth:hover { background:#0369a1; }
+    .auth-footer { text-align:center; margin-top:15px; font-size:12px; color:#64748b; }
+    .auth-footer a { color:#0284c7; text-decoration:none; font-weight:bold; cursor:pointer; }
+
+    /* --- MAIN APP STYLES --- */
+    #appContent { display:none; } /* Disembunyikan sebelum login */
     .form-header { background:linear-gradient(135deg,#075985 0%,#0284c7 100%); color:#fff; padding:16px; text-align:center; position:relative; display:flex; justify-content:space-between; align-items:center; }
     .form-header h1 { font-size:18px; font-weight:900; letter-spacing:.5px; flex:1; text-align:left; margin-left:20px; }
     .user-info { font-size:12px; background:rgba(255,255,255,.2); padding:8px 16px; border-radius:20px; cursor:pointer; transition:0.2s; font-weight:bold; }
@@ -123,268 +139,318 @@
 </head>
 <body>
 
-<div id="loadingOverlay"><div style="text-align:center;"><div style="font-size:32px;margin-bottom:10px;">⏳</div><div style="font-weight:800;color:#075985;">Memuat data...</div></div></div>
-
-<!-- LOGIN MODAL -->
-<div class="login-overlay" id="loginScreen">
-    <div class="login-box">
-        <h2>Admin Login</h2>
-        <input type="email" id="loginEmail" placeholder="Email Admin" autocomplete="username">
-        <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password" onkeypress="if(event.key === 'Enter') doLogin()">
-        <div style="display:flex; gap:10px;">
-            <button class="btn btn-outline" style="flex:1;" onclick="closeLogin()">Batal</button>
-            <button class="btn btn-primary" style="flex:2;" onclick="doLogin()">Masuk</button>
+<!-- AUTHENTICATION PAGE (HALAMAN AWAL) -->
+<div class="auth-wrapper" id="authScreen">
+    <div class="auth-card">
+        <h2 style="text-align:center; color:#075985; margin-bottom:20px; font-size:20px;">CDSC MANAGEMENT SYSTEM</h2>
+        
+        <div class="auth-tabs">
+            <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">🔐 MASUK</button>
+            <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">📝 DAFTAR CLUB</button>
         </div>
-        <p style="margin-top:15px; font-size:10px; color:#666;">*Khusus Pengelola / Admin</p>
+
+        <!-- Form Login -->
+        <div class="auth-form active" id="formLogin">
+            <div class="input-group">
+                <label>✉️ EMAIL</label>
+                <input type="email" id="loginEmail" placeholder="email@contoh.com">
+            </div>
+            <div class="input-group">
+                <label>🔒 PASSWORD</label>
+                <input type="password" id="loginPass" placeholder="Password...">
+                <span class="eye-icon" onclick="togglePassword('loginPass', this)">👁️</span>
+            </div>
+            <button class="btn-auth" onclick="doLogin()">🔓 MASUK APLIKASI</button>
+            <div class="auth-footer">
+                <a href="#" onclick="alert('Silakan hubungi Super Admin untuk reset password.')">Lupa password?</a>
+                <br><br>
+                <span>Club baru? Klik tab <b>DAFTAR CLUB</b>.</span>
+            </div>
+        </div>
+
+        <!-- Form Register -->
+        <div class="auth-form" id="formRegister">
+            <div class="input-group">
+                <label>👤 NAMA LENGKAP</label>
+                <input type="text" id="regNama" placeholder="Nama Anda...">
+            </div>
+            <div class="input-group">
+                <label>✉️ EMAIL</label>
+                <input type="email" id="regEmail" placeholder="email@contoh.com">
+            </div>
+            <div class="input-group">
+                <label>🔒 PASSWORD</label>
+                <input type="password" id="regPass" placeholder="Buat Password...">
+                <span class="eye-icon" onclick="togglePassword('regPass', this)">👁️</span>
+            </div>
+            <button class="btn-auth" style="background:#059669;" onclick="doRegister()">📝 DAFTAR SEKARANG</button>
+            <div class="auth-footer">
+                <span>Sudah punya akun? Klik tab <b>MASUK</b>.</span>
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="form-header no-print">
-    <h1>CDSC MANAGEMENT SYSTEM v10</h1>
-    <div class="user-info" id="userBtn" onclick="handleUserBtn()">👁️ Mode Lihat (Klik Login)</div>
-</div>
+<!-- MAIN APP (Disembunyikan sebelum login) -->
+<div id="appContent">
+    <div id="loadingOverlay"><div style="text-align:center;"><div style="font-size:32px;margin-bottom:10px;">⏳</div><div style="font-weight:800;color:#075985;">Memuat data...</div></div></div>
 
-<div class="sheet-tabs no-print">
-    <button class="sheet-tab active" data-tab="pendaftaran" onclick="switchTab('pendaftaran', this)">📝 PENDAFTARAN</button>
-    <button class="sheet-tab" data-tab="dashboard" onclick="switchTab('dashboard', this)">📊 DASHBOARD</button>
-    <button class="sheet-tab" data-tab="atlet" onclick="switchTab('atlet', this)">👶 DATA ATLET</button>
-    <button class="sheet-tab" data-tab="presensi" onclick="switchTab('presensi', this)">📅 REKAP PRESENSI</button>
-    <button class="sheet-tab" data-tab="progres" onclick="switchTab('progres', this)">📝 INPUT PROGRES</button>
-    <button class="sheet-tab" data-tab="harian" onclick="switchTab('harian', this)">💬 LAPORAN HARIAN</button>
-    <button class="sheet-tab" data-tab="penagihan" onclick="switchTab('penagihan', this)">💳 PENAGIHAN</button>
-    <button class="sheet-tab" data-tab="kalender" onclick="switchTab('kalender', this)">🗓️ KALENDER EVENT</button>
-    <button class="sheet-tab" data-tab="laporan" onclick="switchTab('laporan', this)">📄 INVOICE & RAPORT</button>
-</div>
+    <div class="form-header no-print">
+        <h1>CDSC MANAGEMENT SYSTEM v10</h1>
+        <div class="user-info" id="userBtn" onclick="handleLogout()">🚪 LOGOUT</div>
+    </div>
 
-<div class="view active" id="view-pendaftaran">
-    <div class="container" style="padding:20px; max-width:800px;">
-        <h2 style="color:#075985; margin-bottom:20px; text-align:center; font-size: 22px;">PENDAFTARAN ATLET BARU (JOIN CLUB)</h2>
-        <p style="text-align:center; color:#64748b; margin-bottom:20px; font-size:13px;">Silakan isi formulir di bawah ini dengan lengkap dan benar.</p>
-        
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
-            <div class="form-group"><label>Nama Lengkap *</label><input id="reg_nama" placeholder="Sesuai Akta Kelahiran"></div>
-            <div class="form-group"><label>Nama Panggilan</label><input id="reg_panggilan"></div>
-            <div class="form-group"><label>Tempat Lahir</label><input id="reg_tempat_lahir"></div>
-            <div class="form-group"><label>Tanggal Lahir</label><input type="date" id="reg_tgl_lahir"></div>
-            <div class="form-group"><label>Jenis Kelamin</label><select id="reg_jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
-            <div class="form-group"><label>Pilih Paket *</label>
-                <select id="reg_paket"><option value="4">Reguler 4x</option><option value="8" selected>Reguler 8x</option><option value="12">Reguler 12x</option><option value="Private">Private</option><option value="Semi Private">Semi Private</option></select>
-            </div>
-            <div class="form-group"><label>Nama Orang Tua *</label><input id="reg_ortu"></div>
-            <div class="form-group"><label>No WA Orang Tua *</label><input id="reg_wa" placeholder="cth: 0812..."></div>
-            <div class="form-group"><label>Sekolah</label><input id="reg_sekolah"></div>
-            <div class="form-group"><label>Riwayat Penyakit</label><input id="reg_penyakit" value="-"></div>
-            <div class="form-group" style="grid-column: span 2;"><label>Alamat Lengkap</label><textarea id="reg_alamat" rows="2"></textarea></div>
-            <div class="form-group" style="grid-column: span 2;">
-                <label>Upload Foto Atlet (Opsional)</label>
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <img id="reg_preview_foto" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MCIgaGVpZ2h0PSI1MCI+PHJlY3Qgd2lkdGg9IjUwIiBoZWlnaHQ9IjUwIiBmaWxsPSIjZWVlIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIiBmaWxsPSIjOTk5Ij5Gb3RvPC90ZXh0Pjwvc3ZnPg==" style="width:50px;height:50px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;">
-                    <input type="file" id="reg_foto" accept="image/*" style="flex:1;" onchange="previewUploadReg(event)">
-                    <input type="hidden" id="reg_foto_base64" value="">
+    <div class="sheet-tabs no-print" id="mainTabs">
+        <button class="sheet-tab active" data-tab="dashboard" onclick="switchTab('dashboard', this)">📊 DASHBOARD</button>
+        <button class="sheet-tab" data-tab="pendaftaran" onclick="switchTab('pendaftaran', this)">📝 PENDAFTARAN</button>
+        <button class="sheet-tab" data-tab="atlet" onclick="switchTab('atlet', this)">👶 DATA ATLET</button>
+        <button class="sheet-tab" data-tab="presensi" onclick="switchTab('presensi', this)">📅 REKAP PRESENSI</button>
+        <button class="sheet-tab" data-tab="progres" onclick="switchTab('progres', this)">📝 INPUT PROGRES</button>
+        <button class="sheet-tab" data-tab="harian" onclick="switchTab('harian', this)">💬 LAPORAN HARIAN</button>
+        <button class="sheet-tab" data-tab="penagihan" onclick="switchTab('penagihan', this)">💳 PENAGIHAN</button>
+        <button class="sheet-tab" data-tab="kalender" onclick="switchTab('kalender', this)">🗓️ KALENDER EVENT</button>
+        <button class="sheet-tab" data-tab="laporan" onclick="switchTab('laporan', this)">📄 INVOICE & RAPORT</button>
+    </div>
+
+    <!-- VIEW: PENDAFTARAN -->
+    <div class="view active" id="view-pendaftaran">
+        <div class="container" style="padding:20px; max-width:800px;">
+            <h2 style="color:#075985; margin-bottom:20px; text-align:center; font-size: 22px;">PENDAFTARAN ATLET BARU (JOIN CLUB)</h2>
+            <p style="text-align:center; color:#64748b; margin-bottom:20px; font-size:13px;">Silakan isi formulir di bawah ini dengan lengkap dan benar.</p>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                <div class="form-group"><label>Nama Lengkap *</label><input id="reg_nama" placeholder="Sesuai Akta Kelahiran"></div>
+                <div class="form-group"><label>Nama Panggilan</label><input id="reg_panggilan"></div>
+                <div class="form-group"><label>Tempat Lahir</label><input id="reg_tempat_lahir"></div>
+                <div class="form-group"><label>Tanggal Lahir</label><input type="date" id="reg_tgl_lahir"></div>
+                <div class="form-group"><label>Jenis Kelamin</label><select id="reg_jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
+                <div class="form-group"><label>Pilih Paket *</label>
+                    <select id="reg_paket"><option value="4">Reguler 4x</option><option value="8" selected>Reguler 8x</option><option value="12">Reguler 12x</option><option value="Private">Private</option><option value="Semi Private">Semi Private</option></select>
+                </div>
+                <div class="form-group"><label>Nama Orang Tua *</label><input id="reg_ortu"></div>
+                <div class="form-group"><label>No WA Orang Tua *</label><input id="reg_wa" placeholder="cth: 0812..."></div>
+                <div class="form-group"><label>Sekolah</label><input id="reg_sekolah"></div>
+                <div class="form-group"><label>Riwayat Penyakit</label><input id="reg_penyakit" value="-"></div>
+                <div class="form-group" style="grid-column: span 2;"><label>Alamat Lengkap</label><textarea id="reg_alamat" rows="2"></textarea></div>
+                <div class="form-group" style="grid-column: span 2;">
+                    <label>Upload Foto Atlet (Opsional)</label>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <img id="reg_preview_foto" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MCIgaGVpZ2h0PSI1MCI+PHJlY3Qgd2lkdGg9IjUwIiBoZWlnaHQ9IjUwIiBmaWxsPSIjZWVlIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIiBmaWxsPSIjOTk5Ij5Gb3RvPC90ZXh0Pjwvc3ZnPg==" style="width:50px;height:50px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;">
+                        <input type="file" id="reg_foto" accept="image/*" style="flex:1;" onchange="previewUploadReg(event)">
+                        <input type="hidden" id="reg_foto_base64" value="">
+                    </div>
                 </div>
             </div>
+            <button class="btn btn-success" style="width:100%; padding:15px; font-size:16px; margin-top:20px; border-radius:8px;" onclick="submitPendaftaran()">🚀 Daftarkan Atlet Sekarang</button>
         </div>
-        <button class="btn btn-success" style="width:100%; padding:15px; font-size:16px; margin-top:20px; border-radius:8px;" onclick="submitPendaftaran()">🚀 Daftarkan Atlet Sekarang</button>
     </div>
-</div>
 
-<div class="view" id="view-dashboard">
-    <div class="toolbar">
-        <h3 style="color:#075985;">Statistik Bulan:</h3>
-        <input type="month" class="form-control" id="dashBulan" onchange="loadDashboard()">
-    </div>
-    <div class="dash-grid">
-        <div class="dash-card" style="border-left-color:#059669;"><h3>Atlet Aktif</h3><div class="value" id="statAtletAktif">0</div></div>
-        <div class="dash-card" style="border-left-color:#dc2626;"><h3>Atlet Menunggak</h3><div class="value" id="statMenunggak">0</div></div>
-        <div class="dash-card" style="border-left-color:#0284c7;"><h3>Pendapatan Lunas</h3><div class="value" id="statPendapatan">Rp 0</div></div>
-        <div class="dash-card" style="border-left-color:#f59e0b;"><h3>Rata-rata Kehadiran</h3><div class="value" id="statHadir">0%</div></div>
-    </div>
-    <div class="dash-list-container">
-        <div class="dash-list-box"><h3>Distribusi Kelas / Level</h3>
-            <table style="box-shadow:none; border:none;"><thead><tr><th>Level</th><th>Jumlah Atlet</th><th>Rata-rata Kehadiran</th></tr></thead><tbody id="tabelStatLevel"></tbody></table>
+    <!-- VIEW: DASHBOARD -->
+    <div class="view" id="view-dashboard">
+        <div class="toolbar">
+            <h3 style="color:#075985;">Statistik Bulan:</h3>
+            <input type="month" class="form-control" id="dashBulan" onchange="loadDashboard()">
         </div>
-        <div class="dash-list-box"><h3>Pencapaian Target (21 Keterampilan)</h3><ul id="listCapaianTarget"></ul></div>
-    </div>
-    <div class="container" style="padding:20px;">
-        <h3 style="margin-bottom:10px; color:#075985;">Backup & Restore Data</h3>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-primary admin-only" onclick="backupJSON()">💾 Download Data JSON</button>
-            <button class="btn btn-success admin-only" onclick="document.getElementById('restoreFile').click()">📥 Upload/Import Data JSON</button>
-            <input type="file" id="restoreFile" style="display:none;" accept=".json" onchange="restoreJSON(event)">
-            <button class="btn btn-danger admin-only" onclick="resetData()">🗑️ Bersihkan Data (Reset)</button>
+        <div class="dash-grid">
+            <div class="dash-card" style="border-left-color:#059669;"><h3>Atlet Aktif</h3><div class="value" id="statAtletAktif">0</div></div>
+            <div class="dash-card" style="border-left-color:#dc2626;"><h3>Atlet Menunggak</h3><div class="value" id="statMenunggak">0</div></div>
+            <div class="dash-card" style="border-left-color:#0284c7;"><h3>Pendapatan Lunas</h3><div class="value" id="statPendapatan">Rp 0</div></div>
+            <div class="dash-card" style="border-left-color:#f59e0b;"><h3>Rata-rata Kehadiran</h3><div class="value" id="statHadir">0%</div></div>
+        </div>
+        <div class="dash-list-container">
+            <div class="dash-list-box"><h3>Distribusi Kelas / Level</h3>
+                <table style="box-shadow:none; border:none;"><thead><tr><th>Level</th><th>Jumlah Atlet</th><th>Rata-rata Kehadiran</th></tr></thead><tbody id="tabelStatLevel"></tbody></table>
+            </div>
+            <div class="dash-list-box"><h3>Pencapaian Target (21 Keterampilan)</h3><ul id="listCapaianTarget"></ul></div>
+        </div>
+        <div class="container" style="padding:20px;">
+            <h3 style="margin-bottom:10px; color:#075985;">Backup & Restore Data</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-primary admin-only" onclick="backupJSON()">💾 Download Data JSON</button>
+                <button class="btn btn-success admin-only" onclick="document.getElementById('restoreFile').click()">📥 Upload/Import Data JSON</button>
+                <input type="file" id="restoreFile" style="display:none;" accept=".json" onchange="restoreJSON(event)">
+                <button class="btn btn-danger admin-only" onclick="resetData()">🗑️ Bersihkan Data (Reset)</button>
+            </div>
         </div>
     </div>
-</div>
 
-<div class="view" id="view-atlet">
-    <div class="toolbar">
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="text" class="form-control" id="searchAtlet" placeholder="🔍 Cari Nama..." oninput="loadAtlet()">
-            <select class="form-control" id="sortAtlet" onchange="loadAtlet()">
-                <option value="nama_asc">Urut Nama (A-Z)</option><option value="nama_desc">Urut Nama (Z-A)</option>
-                <option value="terbaru">Terbaru Bergabung</option><option value="terlama">Terlama Bergabung</option>
-            </select>
-            <select class="form-control" id="filterLevel" onchange="loadAtlet()">
-                <option value="">Semua Level</option>
-                <option value="Dasar">Dasar</option><option value="Pemula Awal">Pemula Awal</option>
-                <option value="Pemula Berkembang">Pemula Berkembang</option><option value="Lanjutan / Prestasi">Lanjutan / Prestasi</option>
-            </select>
-            <select class="form-control" id="filterPaket" onchange="loadAtlet()">
-                <option value="">Semua Paket</option>
-                <option value="4">Reguler 4x</option><option value="8">Reguler 8x</option>
-                <option value="12">Reguler 12x</option><option value="Private">Private</option><option value="Semi Private">Semi Private</option>
-            </select>
-            <select class="form-control" id="filterStatusAtlet" onchange="loadAtlet()">
-                <option value="">Semua Status</option><option value="Aktif">Aktif</option><option value="Off">Off</option>
-            </select>
-        </div>
-        <div style="display:flex; gap:8px;">
-            <button class="btn btn-outline admin-only" onclick="exportMasterExcel()">📤 Export Excel</button>
-            <button class="btn btn-outline admin-only" onclick="document.getElementById('impAtlet').click()">📥 Import Excel</button>
-            <input type="file" id="impAtlet" style="display:none;" accept=".xlsx,.xls,.csv" onchange="importMasterExcel(event)">
-            <button class="btn btn-primary admin-only" onclick="openModalPelatih()">➕ Pelatih</button>
-        </div>
-    </div>
-    <div class="container" style="overflow-x:auto;">
-        <table>
-            <thead><tr>
-                <th>ID</th><th>Nama Lengkap</th><th>Panggilan</th><th>Paket</th><th>Level</th>
-                <th>Status</th><th>Tgl Lahir</th><th>Usia</th><th>JK</th><th>Nama Ortu</th>
-                <th>No WA Ortu</th><th>Tgl Gabung</th><th>Foto</th><th>Penyakit</th>
-                <th>Tempat Lahir</th><th>Alamat</th><th>Sekolah</th><th class="admin-only">Aksi</th>
-            </tr></thead>
-            <tbody id="tabelAtlet"></tbody>
-        </table>
-    </div>
-</div>
-
-<div class="view" id="view-presensi">
-    <div class="toolbar no-print">
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="month" class="form-control" id="rekapBulan" onchange="loadRekapPresensi()">
-            <select class="form-control" id="sortPresensi" onchange="loadRekapPresensi()">
-                <option value="nama_asc">Urut Nama (A-Z)</option><option value="nama_desc">Urut Nama (Z-A)</option>
-                <option value="paket">Berdasarkan Paket</option><option value="hadir">Kehadiran Terbanyak</option><option value="sisa">Sisa Sesi Tersedikit</option>
-            </select>
-            <select class="form-control" id="rekapKelas" onchange="loadRekapPresensi()"><option value="">Semua Kelas</option></select>
-            <select class="form-control" id="filterStatusPresensi" onchange="loadRekapPresensi()">
-                <option value="">Semua Status</option><option value="Aktif">Aktif</option><option value="Off">Off</option>
-            </select>
-        </div>
-        <div style="display:flex; gap:8px;">
-            <button class="btn btn-outline admin-only" onclick="toggleModePresensi()" id="btnModePresensi">Mode: Edit</button>
-            <button class="btn btn-primary" onclick="printRekapPresensi()">🖨️ Print Rekap</button>
-        </div>
-    </div>
-    <div class="container" style="overflow-x:auto;" id="matrixContainer"></div>
-</div>
-
-<div id="printRekapArea"></div>
-
-<div class="view" id="view-progres">
-    <div class="toolbar">
-        <div style="display:flex; gap:8px;">
-            <select class="form-control" id="pilihAtletProgres" onchange="loadFormProgres()" style="min-width:200px;"></select>
-            <select class="form-control" id="pilihPelatih" style="min-width:150px;"></select>
-        </div>
-        <div>
-            <button class="btn btn-primary" onclick="switchTabKeLaporan()">🖨️ Preview & Cetak Laporan</button>
-            <button class="btn btn-success admin-only" onclick="simpanProgres()">💾 Simpan Progres</button>
-        </div>
-    </div>
-    <div class="container" id="formProgresContainer" style="padding:20px;"></div>
-</div>
-
-<div class="view" id="view-harian">
-    <div class="toolbar">
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <select class="form-control" id="harianAtlet" onchange="generateLaporanHarian()" style="min-width:200px;"></select>
-            <input type="date" class="form-control" id="harianTgl" onchange="generateLaporanHarian()">
-            <input type="number" class="form-control" id="harianPertemuan" placeholder="Pertemuan Ke-" style="width:120px;" readonly>
-        </div>
-        <div><button class="btn btn-success" onclick="copyPesanHarian()">📱 Copy Laporan WA</button></div>
-    </div>
-    <div class="container" style="padding:20px; display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
-        <div class="admin-only">
-            <h3 style="color:#075985; margin-bottom:15px;">Input Evaluasi Latihan</h3>
-            <div class="form-group"><label>Target Pembelajaran Hari Ini</label><select id="harianTarget" onchange="generateLaporanHarian()"></select></div>
-            <div class="form-group"><label>Redaksi Capaian (Hasil)</label>
-                <select id="harianHasilSelect" onchange="generateLaporanHarian()">
-                    <option value="sudah mulai menguasai dengan baik">sudah mulai menguasai dengan baik</option>
-                    <option value="menunjukkan kemajuan yang sangat pesat pada">menunjukkan kemajuan yang sangat pesat pada</option>
-                    <option value="masih dalam tahap pengenalan untuk">masih dalam tahap pengenalan untuk</option>
-                    <option value="perlu banyak latihan lagi pada">perlu banyak latihan lagi pada</option>
-                    <option value="sudah sangat konsisten dan lancar dalam">sudah sangat konsisten dan lancar dalam</option>
+    <!-- VIEW: ATLET -->
+    <div class="view" id="view-atlet">
+        <div class="toolbar">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" class="form-control" id="searchAtlet" placeholder="🔍 Cari Nama..." oninput="loadAtlet()">
+                <select class="form-control" id="sortAtlet" onchange="loadAtlet()">
+                    <option value="nama_asc">Urut Nama (A-Z)</option><option value="nama_desc">Urut Nama (Z-A)</option>
+                    <option value="terbaru">Terbaru Bergabung</option><option value="terlama">Terlama Bergabung</option>
+                </select>
+                <select class="form-control" id="filterLevel" onchange="loadAtlet()">
+                    <option value="">Semua Level</option>
+                    <option value="Dasar">Dasar</option><option value="Pemula Awal">Pemula Awal</option>
+                    <option value="Pemula Berkembang">Pemula Berkembang</option><option value="Lanjutan / Prestasi">Lanjutan / Prestasi</option>
+                </select>
+                <select class="form-control" id="filterPaket" onchange="loadAtlet()">
+                    <option value="">Semua Paket</option>
+                    <option value="4">Reguler 4x</option><option value="8">Reguler 8x</option>
+                    <option value="12">Reguler 12x</option><option value="Private">Private</option><option value="Semi Private">Semi Private</option>
+                </select>
+                <select class="form-control" id="filterStatusAtlet" onchange="loadAtlet()">
+                    <option value="">Semua Status</option><option value="Aktif">Aktif</option><option value="Off">Off</option>
                 </select>
             </div>
-            <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="generateLaporanHarian()">🔄 Update Preview</button>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-outline admin-only" onclick="exportMasterExcel()">📤 Export Excel</button>
+                <button class="btn btn-outline admin-only" onclick="document.getElementById('impAtlet').click()">📥 Import Excel</button>
+                <input type="file" id="impAtlet" style="display:none;" accept=".xlsx,.xls,.csv" onchange="importMasterExcel(event)">
+                <button class="btn btn-primary admin-only" onclick="openModalPelatih()">➕ Pelatih</button>
+            </div>
         </div>
-        <div>
-            <h3 style="color:#075985; margin-bottom:15px;">Preview Pesan WA</h3>
-            <div class="wa-preview" id="waPreviewArea"></div>
+        <div class="container" style="overflow-x:auto;">
+            <table>
+                <thead><tr>
+                    <th>ID</th><th>Nama Lengkap</th><th>Panggilan</th><th>Paket</th><th>Level</th>
+                    <th>Status</th><th>Tgl Lahir</th><th>Usia</th><th>JK</th><th>Nama Ortu</th>
+                    <th>No WA Ortu</th><th>Tgl Gabung</th><th>Foto</th><th>Penyakit</th>
+                    <th>Tempat Lahir</th><th>Alamat</th><th>Sekolah</th><th class="admin-only">Aksi</th>
+                </tr></thead>
+                <tbody id="tabelAtlet"></tbody>
+            </table>
         </div>
     </div>
-</div>
 
-<div class="view" id="view-penagihan">
-    <div class="toolbar">
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <h3 style="color:#075985;">Periode:</h3>
-            <input type="month" class="form-control" id="tagihBulan" onchange="loadPenagihan()">
-            <input type="text" class="form-control" id="searchTagih" placeholder="🔍 Cari Nama..." oninput="loadPenagihan()">
+    <!-- VIEW: PRESENSI -->
+    <div class="view" id="view-presensi">
+        <div class="toolbar no-print">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="month" class="form-control" id="rekapBulan" onchange="loadRekapPresensi()">
+                <select class="form-control" id="sortPresensi" onchange="loadRekapPresensi()">
+                    <option value="nama_asc">Urut Nama (A-Z)</option><option value="nama_desc">Urut Nama (Z-A)</option>
+                    <option value="paket">Berdasarkan Paket</option><option value="hadir">Kehadiran Terbanyak</option><option value="sisa">Sisa Sesi Tersedikit</option>
+                </select>
+                <select class="form-control" id="rekapKelas" onchange="loadRekapPresensi()"><option value="">Semua Kelas</option></select>
+                <select class="form-control" id="filterStatusPresensi" onchange="loadRekapPresensi()">
+                    <option value="">Semua Status</option><option value="Aktif">Aktif</option><option value="Off">Off</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-outline admin-only" onclick="toggleModePresensi()" id="btnModePresensi">Mode: Edit</button>
+                <button class="btn btn-primary" onclick="printRekapPresensi()">🖨️ Print Rekap</button>
+            </div>
         </div>
-        <div style="display:flex; gap:8px;">
-            <button class="btn btn-outline admin-only" onclick="toggleModePenagihan()" id="btnModePenagihan">Mode: Edit</button>
-            <button class="btn btn-success admin-only" onclick="buatTagihanMassal()">➕ Generate Tagihan Bulan Ini</button>
-        </div>
+        <div class="container" style="overflow-x:auto;" id="matrixContainer"></div>
     </div>
-    <div class="dash-grid" style="grid-template-columns: repeat(3, 1fr);">
-        <div class="dash-card" style="border-left-color:#059669; padding:10px;"><h3 style="font-size:11px;">Total Lunas</h3><div class="value" id="tagihLunas" style="font-size:18px;">Rp 0</div></div>
-        <div class="dash-card" style="border-left-color:#dc2626; padding:10px;"><h3 style="font-size:11px;">Total Belum Lunas</h3><div class="value" id="tagihBelum" style="font-size:18px;">Rp 0</div></div>
-        <div class="dash-card" style="border-left-color:#0284c7; padding:10px;"><h3 style="font-size:11px;">Total Keseluruhan</h3><div class="value" id="tagihTotal" style="font-size:18px;">Rp 0</div></div>
-    </div>
-    <div class="container" style="overflow-x:auto;">
-        <table>
-            <thead><tr><th>Tanggal</th><th>Nama Atlet</th><th>Paket (Bulan Ini)</th><th>Nominal (Rp)</th><th>Status</th><th>Aksi / WA</th></tr></thead>
-            <tbody id="tabelPenagihan"></tbody>
-        </table>
-    </div>
-</div>
 
-<div class="view" id="view-kalender">
-    <div class="toolbar">
-        <div style="display:flex; gap:8px; align-items:center;"><input type="month" class="form-control" id="kalenderBulan" onchange="loadKalender()"></div>
-        <div><button class="btn btn-success admin-only" onclick="tambahEventGlobal()">➕ Tambah Event / Lomba</button></div>
-    </div>
-    <div class="container" style="padding:20px;"><div class="calendar-grid" id="calendarGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;"></div></div>
-</div>
+    <div id="printRekapArea"></div>
 
-<div class="view" id="view-laporan">
-    <div class="toolbar no-print">
-        <div style="display:flex; gap:8px;">
-            <select class="form-control" id="pilihAtletLaporan" onchange="generateLaporan()"></select>
-            <select class="form-control" id="pilihBulanLaporan" onchange="generateLaporan()"></select>
+    <!-- VIEW: PROGRES -->
+    <div class="view" id="view-progres">
+        <div class="toolbar">
+            <div style="display:flex; gap:8px;">
+                <select class="form-control" id="pilihAtletProgres" onchange="loadFormProgres()" style="min-width:200px;"></select>
+                <select class="form-control" id="pilihPelatih" style="min-width:150px;"></select>
+            </div>
+            <div>
+                <button class="btn btn-primary" onclick="switchTabKeLaporan()">🖨️ Preview & Cetak Laporan</button>
+                <button class="btn btn-success admin-only" onclick="simpanProgres()">💾 Simpan Progres</button>
+            </div>
         </div>
-        <div>
-            <button class="btn btn-wa" onclick="generatePesanWA()">📱 Copy Pesan WA</button>
-            <button class="btn btn-primary" onclick="downloadPDF()">📄 Download PDF</button>
-            <button class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
-        </div>
+        <div class="container" id="formProgresContainer" style="padding:20px;"></div>
     </div>
-    <div class="invoice-wrapper"><div class="a4-paper" id="invoiceArea"></div></div>
-</div>
 
-<div class="modal-overlay" id="modalOverlay">
-    <div class="modal" id="modalBox">
-        <h2 id="modalTitle" style="margin-bottom:15px; color:#075985;">Form</h2>
-        <div id="modalBody"></div>
-        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-            <button class="btn btn-outline" onclick="closeModal()">Batal</button>
-            <button class="btn btn-success" id="modalSaveBtn">Simpan</button>
+    <!-- VIEW: HARIAN -->
+    <div class="view" id="view-harian">
+        <div class="toolbar">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select class="form-control" id="harianAtlet" onchange="generateLaporanHarian()" style="min-width:200px;"></select>
+                <input type="date" class="form-control" id="harianTgl" onchange="generateLaporanHarian()">
+                <input type="number" class="form-control" id="harianPertemuan" placeholder="Pertemuan Ke-" style="width:120px;" readonly>
+            </div>
+            <div><button class="btn btn-success" onclick="copyPesanHarian()">📱 Copy Laporan WA</button></div>
+        </div>
+        <div class="container" style="padding:20px; display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+            <div class="admin-only">
+                <h3 style="color:#075985; margin-bottom:15px;">Input Evaluasi Latihan</h3>
+                <div class="form-group"><label>Target Pembelajaran Hari Ini</label><select id="harianTarget" onchange="generateLaporanHarian()"></select></div>
+                <div class="form-group"><label>Redaksi Capaian (Hasil)</label>
+                    <select id="harianHasilSelect" onchange="generateLaporanHarian()">
+                        <option value="sudah mulai menguasai dengan baik">sudah mulai menguasai dengan baik</option>
+                        <option value="menunjukkan kemajuan yang sangat pesat pada">menunjukkan kemajuan yang sangat pesat pada</option>
+                        <option value="masih dalam tahap pengenalan untuk">masih dalam tahap pengenalan untuk</option>
+                        <option value="perlu banyak latihan lagi pada">perlu banyak latihan lagi pada</option>
+                        <option value="sudah sangat konsisten dan lancar dalam">sudah sangat konsisten dan lancar dalam</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="generateLaporanHarian()">🔄 Update Preview</button>
+            </div>
+            <div>
+                <h3 style="color:#075985; margin-bottom:15px;">Preview Pesan WA</h3>
+                <div class="wa-preview" id="waPreviewArea"></div>
+            </div>
         </div>
     </div>
+
+    <!-- VIEW: PENAGIHAN -->
+    <div class="view" id="view-penagihan">
+        <div class="toolbar">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <h3 style="color:#075985;">Periode:</h3>
+                <input type="month" class="form-control" id="tagihBulan" onchange="loadPenagihan()">
+                <input type="text" class="form-control" id="searchTagih" placeholder="🔍 Cari Nama..." oninput="loadPenagihan()">
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-outline admin-only" onclick="toggleModePenagihan()" id="btnModePenagihan">Mode: Edit</button>
+                <button class="btn btn-success admin-only" onclick="buatTagihanMassal()">➕ Generate Tagihan Bulan Ini</button>
+            </div>
+        </div>
+        <div class="dash-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="dash-card" style="border-left-color:#059669; padding:10px;"><h3 style="font-size:11px;">Total Lunas</h3><div class="value" id="tagihLunas" style="font-size:18px;">Rp 0</div></div>
+            <div class="dash-card" style="border-left-color:#dc2626; padding:10px;"><h3 style="font-size:11px;">Total Belum Lunas</h3><div class="value" id="tagihBelum" style="font-size:18px;">Rp 0</div></div>
+            <div class="dash-card" style="border-left-color:#0284c7; padding:10px;"><h3 style="font-size:11px;">Total Keseluruhan</h3><div class="value" id="tagihTotal" style="font-size:18px;">Rp 0</div></div>
+        </div>
+        <div class="container" style="overflow-x:auto;">
+            <table>
+                <thead><tr><th>Tanggal</th><th>Nama Atlet</th><th>Paket (Bulan Ini)</th><th>Nominal (Rp)</th><th>Status</th><th>Aksi / WA</th></tr></thead>
+                <tbody id="tabelPenagihan"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- VIEW: KALENDER -->
+    <div class="view" id="view-kalender">
+        <div class="toolbar">
+            <div style="display:flex; gap:8px; align-items:center;"><input type="month" class="form-control" id="kalenderBulan" onchange="loadKalender()"></div>
+            <div><button class="btn btn-success admin-only" onclick="tambahEventGlobal()">➕ Tambah Event / Lomba</button></div>
+        </div>
+        <div class="container" style="padding:20px;"><div class="calendar-grid" id="calendarGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;"></div></div>
+    </div>
+
+    <!-- VIEW: LAPORAN -->
+    <div class="view" id="view-laporan">
+        <div class="toolbar no-print">
+            <div style="display:flex; gap:8px;">
+                <select class="form-control" id="pilihAtletLaporan" onchange="generateLaporan()"></select>
+                <select class="form-control" id="pilihBulanLaporan" onchange="generateLaporan()"></select>
+            </div>
+            <div>
+                <button class="btn btn-wa" onclick="generatePesanWA()">📱 Copy Pesan WA</button>
+                <button class="btn btn-primary" onclick="downloadPDF()">📄 Download PDF</button>
+                <button class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
+            </div>
+        </div>
+        <div class="invoice-wrapper"><div class="a4-paper" id="invoiceArea"></div></div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modalBox">
+            <h2 id="modalTitle" style="margin-bottom:15px; color:#075985;">Form</h2>
+            <div id="modalBody"></div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+                <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+                <button class="btn btn-success" id="modalSaveBtn">Simpan</button>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
 </div>
-<div class="toast" id="toast"></div>
 
 <script>
 /* ============================================================
@@ -395,19 +461,11 @@ const SUPABASE_KEY = 'sb_publishable_DLEisB389nfStXqPnpi70Q_dDhHvZmK';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ============================================================
-   GLOBAL STATE (in-memory cache)
+   GLOBAL STATE & ROLE
    ============================================================ */
-let DB = {
-    atlet: [],
-    pelatih: [],
-    masterKurikulum: [],
-    tagihan: [],
-    rekapBulanan: [],
-    events: []
-};
-let isAdmin = false;
+let DB = { atlet: [], pelatih: [], masterKurikulum: [], tagihan: [], rekapBulanan: [], events: [] };
 let currentAtletId = null;
-let currentUserEmail = '';
+let currentUserRole = 'pendaftar'; // super_admin, admin_pelatih, pendaftar
 let modeEditPresensi = false;
 let modeEditPenagihan = false;
 let listTarget = [];
@@ -455,23 +513,45 @@ function todayStr() { return new Date().toISOString().slice(0, 10); }
 function thisMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
 
 /* ============================================================
-   AUTH
+   AUTH & LOGIN LOGIC
    ============================================================ */
+function switchAuthTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+    
+    if (tab === 'login') {
+        document.getElementById('tabLogin').classList.add('active');
+        document.getElementById('formLogin').classList.add('active');
+    } else {
+        document.getElementById('tabRegister').classList.add('active');
+        document.getElementById('formRegister').classList.add('active');
+    }
+}
+
+function togglePassword(inputId, icon) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = '🙈';
+    } else {
+        input.type = 'password';
+        icon.textContent = '👁️';
+    }
+}
+
 async function init() {
     initBulanOptions();
     try {
         const { data: { session } } = await sb.auth.getSession();
         if (session) {
-            isAdmin = true;
-            currentUserEmail = session.user?.email || '';
-            await bootstrapData();
+            await processLogin(session.user);
         } else {
-            isAdmin = false;
-            updateUIBasedOnRole();
-            // Modal login TIDAK otomatis tampil agar publik bisa langsung isi form pendaftaran
+            document.getElementById('authScreen').style.display = 'flex';
+            document.getElementById('appContent').style.display = 'none';
         }
     } catch (e) {
         console.error(e);
+        document.getElementById('authScreen').style.display = 'flex';
     }
 }
 
@@ -479,17 +559,14 @@ async function doLogin() {
     const email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPass').value;
     if (!email || !password) { alert('Isi email & password'); return; }
+    
     showLoading();
     try {
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        isAdmin = true;
-        currentUserEmail = data.user?.email || '';
-        closeLogin();
         document.getElementById('loginEmail').value = '';
         document.getElementById('loginPass').value = '';
-        await bootstrapData();
-        toast('Login Admin Berhasil');
+        await processLogin(data.user);
     } catch (e) {
         alert('Login gagal: ' + e.message);
     } finally {
@@ -497,44 +574,96 @@ async function doLogin() {
     }
 }
 
-function closeLogin() { document.getElementById('loginScreen').classList.remove('show'); }
+async function doRegister() {
+    const nama = document.getElementById('regNama').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPass').value;
+    if (!nama || !email || !password) { alert('Harap isi semua data!'); return; }
 
-async function handleUserBtn() {
-    if (isAdmin) {
-        if (confirm('Keluar dari mode Admin?')) {
-            await sb.auth.signOut();
-            location.reload();
-        }
-    } else {
-        document.getElementById('loginScreen').classList.add('show');
+    showLoading();
+    try {
+        const { data, error } = await sb.auth.signUp({
+            email: email,
+            password: password,
+            options: {
+                data: { role: 'pendaftar', nama: nama }
+            }
+        });
+        if (error) throw error;
+        
+        alert('Pendaftaran berhasil! Silakan login menggunakan email dan password Anda.');
+        switchAuthTab('login');
+        document.getElementById('regNama').value = '';
+        document.getElementById('regEmail').value = '';
+        document.getElementById('regPass').value = '';
+    } catch (e) {
+        alert('Gagal mendaftar: ' + e.message);
+    } finally {
+        hideLoading();
     }
 }
 
-function updateUIBasedOnRole() {
+async function processLogin(user) {
+    // Ambil role dari user_metadata, jika tidak ada default ke 'pendaftar'
+    currentUserRole = user.user_metadata?.role || 'pendaftar';
+    
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('appContent').style.display = 'block';
+    
     const btn = document.getElementById('userBtn');
-    if (isAdmin) {
-        btn.textContent = `⚙️ ${currentUserEmail || 'Admin'} (Logout)`;
-        btn.style.background = '#059669';
-        document.querySelectorAll('.admin-only').forEach(el => {
+    btn.textContent = `🚪 LOGOUT (${currentUserRole.replace('_', ' ').toUpperCase()})`;
+    
+    await bootstrapData();
+    applyRolePermissions();
+}
+
+async function handleLogout() {
+    if (confirm('Keluar dari aplikasi?')) {
+        await sb.auth.signOut();
+        location.reload();
+    }
+}
+
+/* ============================================================
+   ROLE-BASED ACCESS CONTROL (RBAC)
+   ============================================================ */
+function applyRolePermissions() {
+    const allowedTabs = {
+        'super_admin': ['dashboard', 'pendaftaran', 'atlet', 'presensi', 'progres', 'harian', 'penagihan', 'kalender', 'laporan'],
+        'admin_pelatih': ['harian', 'presensi', 'kalender', 'laporan'],
+        'pendaftar': ['pendaftaran', 'presensi', 'kalender', 'laporan']
+    };
+
+    const allowed = allowedTabs[currentUserRole] || allowedTabs['pendaftar'];
+
+    // Sembunyikan tab yang tidak diizinkan
+    let firstAllowedTab = allowed[0];
+    document.querySelectorAll('.sheet-tab').forEach(tab => {
+        if (allowed.includes(tab.dataset.tab)) {
+            tab.style.display = 'block';
+        } else {
+            tab.style.display = 'none';
+        }
+    });
+
+    // Pindah ke tab pertama yang diizinkan (jika tab aktif sekarang tidak diizinkan)
+    const activeTab = document.querySelector('.sheet-tab.active');
+    if (!activeTab || !allowed.includes(activeTab.dataset.tab)) {
+        switchTab(firstAllowedTab);
+    }
+
+    // Tombol Edit/Hapus (admin-only) HANYA untuk super_admin
+    const isSuperAdmin = currentUserRole === 'super_admin';
+    document.querySelectorAll('.admin-only').forEach(el => {
+        if (isSuperAdmin) {
             el.classList.remove('btn-disabled');
             if (el.tagName === 'BUTTON') el.disabled = false;
-        });
-    } else {
-        btn.textContent = '👁️ Mode Lihat (Klik Login)';
-        btn.style.background = 'rgba(255,255,255,.2)';
-        document.querySelectorAll('.admin-only').forEach(el => {
+        } else {
             el.classList.add('btn-disabled');
             if (el.tagName === 'BUTTON') el.disabled = true;
-        });
-    }
+        }
+    });
 }
-
-sb.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') {
-        isAdmin = false;
-        updateUIBasedOnRole();
-    }
-});
 
 /* ============================================================
    BOOTSTRAP DATA
@@ -610,14 +739,12 @@ async function bootstrapData() {
         // ---- Render ----
         refreshDropdowns();
         loadDashboard();
-        updateUIBasedOnRole();
         hideLoading();
-        // Auto-off
         cekAutoOffAtlet();
     } catch (e) {
         hideLoading();
         console.error(e);
-        alert('Gagal memuat data: ' + e.message + '\n\nPastikan RLS policy & user sudah benar.');
+        alert('Gagal memuat data: ' + e.message);
     }
 }
 
@@ -670,7 +797,7 @@ function refreshDropdowns() {
    AUTO-OFF TANGGAL 15
    ============================================================ */
 async function cekAutoOffAtlet() {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return; // Hanya super admin yang menjalankan proses ini
     const today = new Date();
     if (today.getDate() < 15) return;
     const currentMonth = thisMonthStr();
@@ -706,7 +833,7 @@ async function cekAutoOffAtlet() {
 }
 
 /* ============================================================
-   REKAP BULANAN CACHE HELPER
+   REKAP BULANAN HELPER
    ============================================================ */
 function getRekapBulanan(atletId, bulanStr) {
     let rk = DB.rekapBulanan.find(r => r.atlet_id === atletId && r.bulan === bulanStr);
@@ -718,7 +845,6 @@ function getRekapBulanan(atletId, bulanStr) {
             status: a ? a.status : 'Aktif',
             sisaManual: null
         };
-        // NOT saved — pure fallback
     }
     return rk;
 }
@@ -750,7 +876,7 @@ async function upsertRekap(atletId, bln, patch) {
 }
 
 /* ============================================================
-   TAB SWITCHING
+   TAB SWITCHING & LOGIC
    ============================================================ */
 function switchTab(tabId, btn) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -788,7 +914,6 @@ function previewUploadReg(event) {
 }
 
 async function submitPendaftaran() {
-    // Menghapus syarat isAdmin agar publik bisa mendaftar
     const nama = document.getElementById('reg_nama').value.trim();
     const ortu = document.getElementById('reg_ortu').value.trim();
     const wa = document.getElementById('reg_wa').value.trim();
@@ -925,7 +1050,7 @@ function loadAtlet() {
                 <button class="btn btn-danger" style="padding:4px 8px;" onclick="hapusAtlet('${esc(a.id)}')">Hapus</button>
             </td></tr>`;
     }).join('') || '<tr><td colspan="18" style="text-align:center; padding:20px;">Belum ada atlet</td></tr>';
-    updateUIBasedOnRole();
+    applyRolePermissions();
 }
 
 function previewUploadFoto(event) {
@@ -941,7 +1066,7 @@ function previewUploadFoto(event) {
 }
 
 function openModalAtlet(id) {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     const a = id ? DB.atlet.find(x => x.id === id) : {
         id: '', nama: '', panggilan: '', level: 'Dasar', tgl_lahir: '', ortu: '', wa: '',
         alamat: '', sekolah: '', penyakit: '-', paket: '8', tarif: 260000,
@@ -1030,7 +1155,7 @@ function openModalAtlet(id) {
 }
 
 async function hapusAtlet(id) {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     if (!confirm('Yakin hapus atlet ini? Data presensi & progres akan ikut terhapus.')) return;
     showLoading();
     try {
@@ -1052,7 +1177,7 @@ function updateTarif() {
 }
 
 function openModalPelatih() {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     document.getElementById('modalTitle').textContent = 'Tambah Pelatih Baru';
     document.getElementById('modalBox').style.maxWidth = '400px';
     document.getElementById('modalBody').innerHTML = `<div class="form-group"><label>Nama Pelatih</label><input id="m_pelatih_nama"></div>`;
@@ -1073,7 +1198,7 @@ function openModalPelatih() {
    EXPORT / IMPORT EXCEL
    ============================================================ */
 function exportMasterExcel() {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     const wb = XLSX.utils.book_new();
     const data = DB.atlet.map(a => ({
         ID: a.id, NamaLengkap: a.nama, Panggilan: a.panggilan, Paket: a.paket, LevelKelas: a.level,
@@ -1086,7 +1211,7 @@ function exportMasterExcel() {
 }
 
 function importMasterExcel(e) {
-    if (!isAdmin) { e.target.value = ''; return; }
+    if (currentUserRole !== 'super_admin') { e.target.value = ''; return; }
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
@@ -1132,14 +1257,14 @@ function importMasterExcel(e) {
    REKAP PRESENSI
    ============================================================ */
 function toggleModePresensi() {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     modeEditPresensi = !modeEditPresensi;
     document.getElementById('btnModePresensi').textContent = modeEditPresensi ? 'Mode: Lihat' : 'Mode: Edit';
     loadRekapPresensi();
 }
 
 async function updateRekapBulanan(id, field, val) {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     const bln = document.getElementById('rekapBulan').value;
     try {
         await upsertRekap(id, bln, { [field]: val });
@@ -1148,7 +1273,7 @@ async function updateRekapBulanan(id, field, val) {
 }
 
 async function updateSisaManual(id, val) {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     const bln = document.getElementById('rekapBulan').value;
     try {
         await upsertRekap(id, bln, { sisaManual: val === '' ? null : parseInt(val) });
@@ -1230,14 +1355,14 @@ function loadRekapPresensi() {
         const optPaket = ['4', '8', '12', 'Private', 'Semi Private'].map(p =>
             `<option value="${p}" ${row.paketStr === p ? 'selected' : ''}>${p}</option>`
         ).join('');
-        const selectPaket = (modeEditPresensi && isAdmin)
+        const selectPaket = (modeEditPresensi && currentUserRole === 'super_admin')
             ? `<select class="form-control" style="padding:2px 5px; font-size:11px;" onchange="updateRekapBulanan('${a.id}', 'paket', this.value)">${optPaket}</select>`
             : `<span class="badge badge-green">${row.paketStr}</span>`;
         const optStatus = ['Aktif', 'Off'].map(s => `<option value="${s}" ${row.rk.status === s ? 'selected' : ''}>${s}</option>`).join('');
-        const selectStatus = (modeEditPresensi && isAdmin)
+        const selectStatus = (modeEditPresensi && currentUserRole === 'super_admin')
             ? `<select class="form-control" style="padding:2px 5px; font-size:11px;" onchange="updateRekapBulanan('${a.id}', 'status', this.value)">${optStatus}</select>`
             : `<span class="badge ${row.rk.status === 'Aktif' ? 'badge-green' : 'badge-red'}">${row.rk.status}</span>`;
-        const inputSisaLalu = (modeEditPresensi && isAdmin)
+        const inputSisaLalu = (modeEditPresensi && currentUserRole === 'super_admin')
             ? `<input type="number" class="form-control" style="width:60px; padding:2px 5px; font-size:11px; text-align:center;" value="${row.sisaBulanLalu}" onchange="updateSisaManual('${a.id}', this.value)">`
             : `<span style="font-weight:bold; color:${row.sisaBulanLalu < 0 ? 'red' : 'blue'};">${row.sisaBulanLalu}</span>`;
         const limitBlnIni = parseInt(row.paketStr) || 8;
@@ -1248,7 +1373,7 @@ function loadRekapPresensi() {
             const tgl = `${bln}-${String(d).padStart(2, '0')}`;
             const st = row.mapPresensi[tgl] || '';
             const cls = st ? st.toLowerCase() : '';
-            const click = (modeEditPresensi && isAdmin) ? `onclick="cyclePresensi('${esc(a.id)}','${tgl}')" style="cursor:pointer;"` : '';
+            const click = (modeEditPresensi && currentUserRole === 'super_admin') ? `onclick="cyclePresensi('${esc(a.id)}','${tgl}')" style="cursor:pointer;"` : '';
             html += `<td class="${cls}" ${click}>${st}</td>`;
         });
         html += `<td style="font-weight:bold;">${row.hadirBlnIni}</td><td style="font-weight:900; color:${totalSisa < 0 ? 'red' : 'green'};">${totalSisa}</td></tr>`;
@@ -1258,7 +1383,7 @@ function loadRekapPresensi() {
 }
 
 async function cyclePresensi(atletId, tgl) {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     const a = DB.atlet.find(x => x.id === atletId);
     if (!a) return;
     const order = ['', 'H', 'I', 'S', 'A'];
@@ -1353,7 +1478,7 @@ function printRekapPresensi() {
    PENAGIHAN
    ============================================================ */
 function toggleModePenagihan() {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     modeEditPenagihan = !modeEditPenagihan;
     document.getElementById('btnModePenagihan').textContent = modeEditPenagihan ? 'Mode: Lihat' : 'Mode: Edit';
     loadPenagihan();
@@ -1382,8 +1507,8 @@ function loadPenagihan() {
         const nominal = Number(t.nominal) || 0;
         if (t.status === 'Lunas') totalLunas += nominal; else totalBelum += nominal;
         const isLunas = t.status === 'Lunas';
-        const clickStatus = (modeEditPenagihan && isAdmin) ? `onclick="ubahStatusTagihan('${t.id}')" style="cursor:pointer;"` : '';
-        const editNominal = (modeEditPenagihan && isAdmin)
+        const clickStatus = (modeEditPenagihan && currentUserRole === 'super_admin') ? `onclick="ubahStatusTagihan('${t.id}')" style="cursor:pointer;"` : '';
+        const editNominal = (modeEditPenagihan && currentUserRole === 'super_admin')
             ? `<input type="number" class="form-control form-control-sm" value="${nominal}" onchange="updateNominalTagihan('${t.id}', this.value)" style="width:100px;">`
             : formatRupiah(nominal);
         return `<tr>
@@ -1401,7 +1526,7 @@ function loadPenagihan() {
 }
 
 async function buatTagihanMassal() {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     const bln = document.getElementById('tagihBulan').value;
     if (!bln) return;
     if (!confirm(`Buat tagihan untuk SEMUA atlet aktif bulan ${formatBulan(bln)}?`)) return;
@@ -1429,7 +1554,7 @@ async function buatTagihanMassal() {
 }
 
 async function ubahStatusTagihan(id) {
-    if (!isAdmin || !modeEditPenagihan) return;
+    if (currentUserRole !== 'super_admin' || !modeEditPenagihan) return;
     const t = DB.tagihan.find(x => x.id === id);
     if (!t) return;
     const patch = {};
@@ -1450,7 +1575,7 @@ async function ubahStatusTagihan(id) {
 }
 
 async function updateNominalTagihan(id, val) {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     const t = DB.tagihan.find(x => x.id === id);
     if (!t) return;
     const nominal = parseInt(val) || 0;
@@ -1520,7 +1645,7 @@ function loadKalender() {
 }
 
 function tambahEventGlobal() {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     document.getElementById('modalTitle').textContent = 'Tambah Event / Lomba';
     document.getElementById('modalBox').style.maxWidth = '400px';
     document.getElementById('modalBody').innerHTML = `
@@ -1549,7 +1674,7 @@ function tambahEventGlobal() {
    ============================================================ */
 function toggleTargetRow(checkbox) {
     checkbox.closest('.target-row').classList.toggle('checked', checkbox.checked);
-    if (isAdmin && checkbox.checked) {
+    if (currentUserRole === 'super_admin' && checkbox.checked) {
         const lv = checkbox.dataset.level;
         const levelOrder = ['Dasar', 'Pemula Awal', 'Pemula Berkembang', 'Lanjutan / Prestasi'];
         const targetIdx = levelOrder.indexOf(lv);
@@ -1588,8 +1713,8 @@ function loadFormProgres() {
     });
     const presBadges = (a.presensi || []).slice().sort((x, y) => x.tgl.localeCompare(y.tgl)).map(p => {
         const cls = p.status === 'H' ? 'badge-green' : p.status === 'I' ? 'badge-blue' : p.status === 'S' ? 'badge-yellow' : 'badge-red';
-        const del = isAdmin ? `onclick="hapusHadir('${p.tgl}')" title="Hapus" style="cursor:pointer;"` : '';
-        return `<span class="badge ${cls}" style="margin:2px;" ${del}>${p.tgl.slice(8, 10)} ${p.status} ${isAdmin ? '✕' : ''}</span>`;
+        const del = currentUserRole === 'super_admin' ? `onclick="hapusHadir('${p.tgl}')" title="Hapus" style="cursor:pointer;"` : '';
+        return `<span class="badge ${cls}" style="margin:2px;" ${del}>${p.tgl.slice(8, 10)} ${p.status} ${currentUserRole === 'super_admin' ? '✕' : ''}</span>`;
     }).join('');
     const totalHadir = (a.presensi || []).filter(p => p.status === 'H').length;
     const sisa = Math.max(0, (parseInt(a.paket) || 8) - totalHadir);
@@ -1623,11 +1748,11 @@ function loadFormProgres() {
                 </div>
             </div>
         </div>`;
-    updateUIBasedOnRole();
+    applyRolePermissions();
 }
 
 async function tambahHadir() {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin' && currentUserRole !== 'admin_pelatih') return;
     const tgl = document.getElementById('in_tgl').value;
     const status = document.getElementById('in_status').value;
     if (!currentAtletId || !tgl) return;
@@ -1647,7 +1772,7 @@ async function tambahHadir() {
 }
 
 async function hapusHadir(tgl) {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     if (!confirm(`Hapus presensi tgl ${tgl}?`)) return;
     try {
         const { error } = await sb.from('presensi').delete().eq('atlet_id', currentAtletId).eq('tgl', tgl);
@@ -1659,7 +1784,7 @@ async function hapusHadir(tgl) {
 }
 
 async function simpanProgres(isSilent) {
-    if (!isAdmin && !isSilent) return;
+    if (currentUserRole !== 'super_admin' && !isSilent) return;
     const a = DB.atlet.find(x => x.id === currentAtletId);
     if (!a) return;
     const catatan = document.getElementById('in_catatan')?.value ?? a.catatan_pelatih ?? '';
@@ -1844,7 +1969,7 @@ function downloadPDF() {
    BACKUP / RESTORE / RESET
    ============================================================ */
 function backupJSON() {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     const backup = {
         exported_at: new Date().toISOString(),
         atlet: DB.atlet.map(a => ({
@@ -1868,7 +1993,7 @@ function backupJSON() {
 }
 
 async function restoreJSON(ev) {
-    if (!isAdmin) { ev.target.value = ''; return; }
+    if (currentUserRole !== 'super_admin') { ev.target.value = ''; return; }
     const file = ev.target.files[0];
     if (!file) return;
     const text = await file.text();
@@ -1894,7 +2019,6 @@ async function restoreJSON(ev) {
                     tarif: a.tarif || 260000, catatan_pelatih: a.catatan_pelatih || ''
                 };
                 await sb.from('atlet').upsert(atletRow, { onConflict: 'id' });
-                // Children: replace
                 await sb.from('presensi').delete().eq('atlet_id', atletRow.id);
                 await sb.from('progres').delete().eq('atlet_id', atletRow.id);
                 await sb.from('event_atlet').delete().eq('atlet_id', atletRow.id);
@@ -1907,7 +2031,6 @@ async function restoreJSON(ev) {
                 ok++;
             } catch (e) { console.error(e); fail++; }
         }
-        // Tagihan & rekap (optional — kalau ada)
         if (Array.isArray(data.tagihan) && data.tagihan.length) {
             const existing = new Set(DB.tagihan.map(t => t.id));
             const toInsert = data.tagihan.filter(t => !existing.has(t.id)).map(t => ({
@@ -1931,15 +2054,13 @@ async function restoreJSON(ev) {
 }
 
 async function resetData() {
-    if (!isAdmin) return;
+    if (currentUserRole !== 'super_admin') return;
     if (!confirm('Reset SEMUA data atlet, presensi, progres, tagihan? Tidak bisa dibatalkan!')) return;
     if (!confirm('Yakin? Ketik OK untuk konfirmasi.')) return;
     showLoading();
     try {
-        // Delete all atlet (cascade handles children)
         const { error } = await sb.from('atlet').delete().not('id', 'is', null);
         if (error) throw error;
-        // Delete all tagihan (no cascade from atlet if orphan)
         await sb.from('tagihan').delete().not('id', 'is', null);
         await sb.from('rekap_bulanan').delete().not('atlet_id', 'is', null);
         await bootstrapData();

@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CDSC Management System v12</title>
+<title>CDSC Management System v13.1</title>
+<!-- Pastikan script Supabase dimuat paling atas -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -25,6 +26,7 @@
     .input-group input:focus { border-color:#0284c7; }
     .btn-auth { width:100%; padding:14px; background:#0284c7; color:#fff; font-size:14px; font-weight:800; border:none; border-radius:8px; cursor:pointer; margin-top:10px; transition:0.2s; }
     .btn-auth:hover { background:#0369a1; }
+    .btn-auth:disabled { background:#94a3b8; cursor:not-allowed; }
     .auth-footer { text-align:center; margin-top:15px; font-size:12px; color:#64748b; }
     .auth-footer a { color:#0284c7; text-decoration:none; font-weight:bold; cursor:pointer; }
 
@@ -53,7 +55,7 @@
     .badge { padding:3px 8px; border-radius:12px; font-weight:700; font-size:10px; }
     .badge-green { background:#dcfce7; color:#166534; } .badge-yellow { background:#fef3c7; color:#92400e; } .badge-blue { background:#dbeafe; color:#1e40af; } .badge-red { background:#fee2e2; color:#991b1b; }
     
-    /* PRESENSI MATRIX STYLES (Sesuai Gambar) */
+    /* PRESENSI MATRIX STYLES */
     .matrix-table th,.matrix-table td{text-align:center;border:1px solid #e2e8f0;padding:6px 4px;font-size:11px;}
     .matrix-table th:first-child,.matrix-table td:first-child{text-align:left;position:sticky;left:0;background:#f8fafc;font-weight:700;z-index:2; min-width:150px;}
     .matrix-table .h{background:#dcfce7;color:#166534;font-weight:800; cursor:pointer;}
@@ -74,14 +76,48 @@
     .target-check { width:16px; height:16px; cursor:pointer; }
     .target-label { flex:1; cursor:pointer; font-weight:600; color:#334155; }
     .target-row.checked .target-label { color:#166534; text-decoration:line-through; opacity:0.8; }
-    #loadingOverlay { position:fixed; inset:0; background:rgba(255,255,255,0.85); display:none; align-items:center; justify-content:center; z-index:99999; }
-    #loadingOverlay.show { display:flex; }
     
     /* DASHBOARD CARDS */
     .dash-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin:16px; }
     .dash-card { background:#fff; padding:20px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,.05); border-left:5px solid #0284c7; }
     .dash-card h3 { font-size:12px; color:#64748b; text-transform:uppercase; margin-bottom:8px; }
     .dash-card .value { font-size:28px; font-weight:900; color:#0f172a; }
+
+    /* WA PREVIEW & INVOICE */
+    .wa-preview { background:#e5ddd5; padding:20px; border-radius:12px; font-family: 'Segoe UI', Tahoma, sans-serif; white-space:pre-wrap; line-height:1.5; font-size:13px; color:#000; border:1px solid #cbd5e1; max-height: 400px; overflow-y: auto; }
+    .wa-bubble { background:#dcf8c6; padding:15px; border-radius:10px 10px 0 10px; box-shadow:0 1px 2px rgba(0,0,0,0.1); display:inline-block; max-width:100%; }
+    
+    .a4-paper { background: #fff; width: 210mm; min-height: 297mm; padding: 15mm; box-shadow: 0 10px 25px rgba(0,0,0,.1); border: 1px solid #cbd5e1; color: #000; position: relative; margin: 0 auto; }
+    .inv-header { display:flex; justify-content:space-between; border-bottom:3px solid #0284c7; padding-bottom:15px; margin-bottom:20px; }
+    .inv-title h1 { font-size:26px; font-weight:900; color:#075985; line-height:1.1; margin-bottom:5px; }
+    .inv-title p { font-size:11px; color:#64748b; }
+    .inv-period { text-align:right; }
+    .inv-period h2 { font-size:14px; color:#64748b; text-transform:uppercase; }
+    .inv-period h3 { font-size:22px; font-weight:900; color:#0f172a; margin-bottom:5px; }
+    .inv-nomor { font-size:12px; background:#f0f9ff; padding:5px 10px; border-radius:6px; display:inline-block; color:#0284c7; font-weight:bold; }
+    .inv-profile { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:15px; margin-bottom:20px; display:flex; gap:20px; }
+    .inv-profile-table { width:100%; }
+    .inv-profile-table td { padding:4px 8px; border:none; font-size:12px; }
+    .inv-profile-table td:first-child { font-weight:bold; color:#64748b; width:120px; }
+    .inv-profile-table td:last-child { font-weight:bold; color:#0f172a; }
+    .inv-section-title { font-size:14px; font-weight:900; color:#075985; margin-bottom:10px; border-bottom:2px solid #e2e8f0; padding-bottom:5px; }
+    .inv-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    .inv-table th { background: #0284c7; color: #fff; padding: 8px 10px; font-size: 11px; text-align:left; }
+    .inv-table td { border: 1px solid #e2e8f0; padding: 8px 10px; font-size: 12px; }
+    .inv-summary { display:flex; justify-content:flex-end; margin-top:20px; }
+    .inv-summary-box { background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:15px 20px; min-width:250px; }
+    .inv-summary-row { display:flex; justify-content:space-between; margin-bottom:5px; font-size:12px; }
+    .inv-summary-row.total { font-size:16px; font-weight:900; color:#059669; border-top:1px dashed #bbf7d0; padding-top:10px; margin-top:5px; }
+
+    #loadingOverlay { position:fixed; inset:0; background:rgba(255,255,255,0.85); display:none; align-items:center; justify-content:center; z-index:99999; }
+    #loadingOverlay.show { display:flex; }
+    
+    @media print {
+        body * { visibility: hidden; }
+        #invoiceArea, #invoiceArea * { visibility: visible; }
+        #invoiceArea { position:absolute; left:0; top:0; width:100%; box-shadow:none; border:none; }
+        .no-print { display:none !important; }
+    }
 </style>
 </head>
 <body>
@@ -89,7 +125,7 @@
 <!-- AUTHENTICATION PAGE -->
 <div class="auth-wrapper" id="authScreen">
     <div class="auth-card">
-        <h2 style="text-align:center; color:#075985; margin-bottom:20px; font-size:20px;">CDSC SYSTEM v12</h2>
+        <h2 style="text-align:center; color:#075985; margin-bottom:20px; font-size:20px;">CDSC SYSTEM v13.1</h2>
         
         <div class="auth-tabs">
             <button class="auth-tab active" id="tabLoginAtlet" onclick="switchAuthTab('atlet')">👨‍👩‍👧 ATLET/ORTU</button>
@@ -122,7 +158,8 @@
                 <label>🔒 PASSWORD</label>
                 <input type="password" id="loginPass" placeholder="Password Admin">
             </div>
-            <button class="btn-auth" style="background:#059669;" onclick="doLoginAdmin()">🔐 MASUK SISTEM</button>
+            <!-- Tombol ditambahkan ID agar bisa diubah status loadingnya -->
+            <button class="btn-auth" id="btnLoginAdmin" style="background:#059669;" onclick="doLoginAdmin()">🔐 MASUK SISTEM</button>
         </div>
     </div>
 </div>
@@ -141,10 +178,10 @@
         <button class="sheet-tab" data-tab="pendaftaran" onclick="switchTab('pendaftaran', this)">📝 PENDAFTARAN</button>
         <button class="sheet-tab" data-tab="atlet" onclick="switchTab('atlet', this)">👶 DATA ATLET</button>
         <button class="sheet-tab" data-tab="presensi" onclick="switchTab('presensi', this)">📅 PRESENSI</button>
-        <button class="sheet-tab" data-tab="progres" onclick="switchTab('progres', this)">📝 PROGRES</button>
+        <button class="sheet-tab" data-tab="progres" onclick="switchTab('progres', this)">📝 PROGRES & HARIAN</button>
         <button class="sheet-tab" data-tab="penagihan" onclick="switchTab('penagihan', this)">💳 PENAGIHAN</button>
         <button class="sheet-tab" data-tab="kalender" onclick="switchTab('kalender', this)">🗓️ KALENDER</button>
-        <button class="sheet-tab" data-tab="laporan" onclick="switchTab('laporan', this)">📄 RAPORT & INVOICE</button>
+        <button class="sheet-tab" data-tab="laporan" onclick="switchTab('laporan', this)">📄 INVOICE & RAPORT</button>
     </div>
 
     <!-- VIEW: DASHBOARD -->
@@ -208,7 +245,7 @@
         </div>
     </div>
 
-    <!-- VIEW: ATLET -->
+    <!-- VIEW: DATA ATLET -->
     <div class="view" id="view-atlet">
         <div class="toolbar">
             <input type="text" class="form-control" id="searchAtlet" placeholder="🔍 Cari Nama..." oninput="loadAtlet()">
@@ -226,25 +263,41 @@
         </div>
     </div>
 
-    <!-- VIEW: PRESENSI (Sesuai Gambar) -->
+    <!-- VIEW: PRESENSI -->
     <div class="view" id="view-presensi">
         <div class="toolbar no-print">
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <input type="month" class="form-control" id="rekapBulan" onchange="loadRekapPresensi()">
-                <button class="btn btn-outline admin-only" onclick="toggleModePresensi()" id="btnModePresensi">Mode: Lihat</button>
+                <select class="form-control" id="sortPresensi" onchange="loadRekapPresensi()">
+                    <option value="nama_asc">Urut Nama (A-Z)</option>
+                    <option value="nama_desc">Urut Nama (Z-A)</option>
+                    <option value="hadir">Kehadiran Terbanyak</option>
+                </select>
             </div>
-            <button class="btn btn-primary" onclick="window.print()">🖨️ Print Rekap</button>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-outline admin-only" onclick="toggleModePresensi()" id="btnModePresensi">Mode: Edit</button>
+                <button class="btn btn-primary" onclick="window.print()">🖨️ Print Rekap</button>
+            </div>
         </div>
         <div class="container" style="overflow-x:auto;" id="matrixContainer"></div>
     </div>
 
-    <!-- VIEW: PROGRES -->
+    <!-- VIEW: PROGRES & HARIAN -->
     <div class="view" id="view-progres">
         <div class="toolbar">
             <select class="form-control" id="pilihAtletProgres" onchange="loadFormProgres()" style="min-width:250px;"></select>
-            <button class="btn btn-success coach-admin-only" onclick="simpanProgres()">💾 Simpan Progres</button>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-success coach-admin-only" onclick="simpanProgres()">💾 Simpan Progres</button>
+                <button class="btn btn-wa" onclick="generatePesanHarian()">📱 Copy Laporan WA</button>
+            </div>
         </div>
-        <div class="container" id="formProgresContainer" style="padding:20px;"></div>
+        <div style="display:flex; gap:16px; margin:16px; flex-wrap:wrap;">
+            <div class="container" style="flex:2; margin:0; padding:20px;" id="formProgresContainer"></div>
+            <div class="container" style="flex:1; margin:0; padding:20px;">
+                <h3 style="color:#075985; margin-bottom:15px;">Preview Pesan WA</h3>
+                <div class="wa-preview" id="waPreviewArea">Pilih atlet terlebih dahulu.</div>
+            </div>
+        </div>
     </div>
 
     <!-- VIEW: PENAGIHAN -->
@@ -252,6 +305,17 @@
         <div class="toolbar">
             <input type="month" class="form-control" id="tagihBulan" onchange="loadPenagihan()">
             <button class="btn btn-success admin-only" onclick="buatTagihanMassal()">➕ Generate Tagihan</button>
+        </div>
+        <div class="dash-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="dash-card" style="border-left-color:#059669; padding:15px;">
+                <h3>Total Lunas</h3><div class="value" id="tagihLunas" style="font-size:20px;">Rp 0</div>
+            </div>
+            <div class="dash-card" style="border-left-color:#dc2626; padding:15px;">
+                <h3>Total Belum Lunas</h3><div class="value" id="tagihBelum" style="font-size:20px;">Rp 0</div>
+            </div>
+            <div class="dash-card" style="border-left-color:#0284c7; padding:15px;">
+                <h3>Total Keseluruhan</h3><div class="value" id="tagihTotal" style="font-size:20px;">Rp 0</div>
+            </div>
         </div>
         <div class="container" style="overflow-x:auto;">
             <table>
@@ -261,7 +325,7 @@
         </div>
     </div>
 
-    <!-- VIEW: KALENDER EVENT -->
+    <!-- VIEW: KALENDER -->
     <div class="view" id="view-kalender">
         <div class="toolbar">
             <input type="month" class="form-control" id="kalenderBulan" onchange="loadKalender()">
@@ -272,8 +336,8 @@
                 <div class="calendar-grid" id="calendarGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;"></div>
             </div>
             <div class="container" style="flex:1; margin:0; padding:16px;">
-                <h3 style="color:#075985; margin-bottom:10px;">Daftar Event Bulan Ini</h3>
-                <ul id="listEvent" style="list-style:none; padding:0;"></ul>
+                <h3 style="color:#075985; margin-bottom:10px;">Semua Daftar Event</h3>
+                <ul id="listEvent" style="list-style:none; padding:0; max-height:400px; overflow-y:auto;"></ul>
             </div>
         </div>
     </div>
@@ -290,8 +354,8 @@
                 <button class="btn btn-primary" onclick="window.print()">🖨️ Print PDF</button>
             </div>
         </div>
-        <div class="invoice-wrapper" style="display:flex; justify-content:center; padding:20px;">
-            <div style="background:#fff; width:210mm; min-height:297mm; padding:15mm; border:1px solid #cbd5e1;" id="invoiceArea"></div>
+        <div class="invoice-wrapper" style="display:flex; justify-content:center; padding:20px; overflow-x:auto;">
+            <div class="a4-paper" id="invoiceArea"></div>
         </div>
     </div>
 
@@ -311,11 +375,18 @@
 
 <script>
 /* ============================================================
-   INIT & SUPABASE
+   INIT & SUPABASE (DENGAN PENGAMAN)
    ============================================================ */
 const SUPABASE_URL = 'https://zvpimfdoivfltoqcfxdd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_DLEisB389nfStXqPnpi70Q_dDhHvZmK';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let sb; 
+try {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+} catch(e) {
+    console.error("Gagal inisialisasi Supabase:", e);
+    alert("Sistem gagal memuat koneksi database. Periksa koneksi internet Anda.");
+}
 
 let DB = { atlet: [], masterKurikulum: [], events: [] };
 let currentUserRole = 'guest';
@@ -329,10 +400,10 @@ function showLoading() { document.getElementById('loadingOverlay').classList.add
 function hideLoading() { document.getElementById('loadingOverlay').classList.remove('show'); }
 function formatRupiah(a) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(a || 0); }
 function formatBulan(b) { return b ? new Date(b + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : '-'; }
+function formatTanggalIndo(tglStr) { if (!tglStr) return '-'; return new Date(tglStr + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }); }
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 function thisMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
 
-// Hitung KU Otomatis berdasarkan tahun lahir
 function hitungKU(tglLahir) {
     if (!tglLahir) return 'KU VI+';
     const umur = new Date().getFullYear() - new Date(tglLahir).getFullYear();
@@ -363,35 +434,56 @@ async function doLoginAtlet() {
     const nama = document.getElementById('loginNamaAtlet').value.trim();
     const tgl = document.getElementById('loginTglAtlet').value;
     if (!nama || !tgl) return alert('Isi Nama dan Tanggal Lahir!');
+    if (!sb) return alert('Sistem database belum siap.');
     
     showLoading();
-    const { data, error } = await sb.from('atlet').select('id, nama').ilike('nama', nama).eq('tgl_lahir', tgl).maybeSingle();
-    hideLoading();
-    
-    if (error) return alert('Error: ' + error.message);
-    if (data) {
-        currentSession = { name: data.nama, id: data.id, role: 'pendaftar' };
-        localStorage.setItem('cdsc_session', JSON.stringify(currentSession));
-        processLogin(currentSession);
-    } else {
-        alert('Login Gagal: Nama atau Tanggal Lahir tidak cocok.');
-    }
+    try {
+        const { data, error } = await sb.from('atlet').select('id, nama').ilike('nama', nama).eq('tgl_lahir', tgl).maybeSingle();
+        if (error) throw error;
+        if (data) {
+            currentSession = { name: data.nama, id: data.id, role: 'pendaftar' };
+            localStorage.setItem('cdsc_session', JSON.stringify(currentSession));
+            processLogin(currentSession);
+        } else {
+            alert('Login Gagal: Nama atau Tanggal Lahir tidak cocok.');
+        }
+    } catch(err) {
+        alert('Error koneksi: ' + err.message);
+    } finally { hideLoading(); }
 }
 
 async function doLoginAdmin() {
+    const btn = document.getElementById('btnLoginAdmin');
     const email = document.getElementById('loginEmail').value.trim();
     const pass = document.getElementById('loginPass').value;
+    
     if (!email || !pass) return alert('Isi Email dan Password!');
+    if (!sb) return alert('Sistem database belum siap. Coba refresh halaman.');
     
+    // Ubah tombol jadi loading
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '⏳ MEMPROSES...';
+    btn.disabled = true;
     showLoading();
-    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-    hideLoading();
-    
-    if (error) return alert('Login Gagal: ' + error.message);
-    const role = data.user.user_metadata?.role || 'admin_pelatih';
-    currentSession = { name: email, role: role };
-    localStorage.setItem('cdsc_session', JSON.stringify(currentSession));
-    processLogin(currentSession);
+
+    try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) throw error;
+        
+        const role = data.user.user_metadata?.role || 'admin_pelatih';
+        currentSession = { name: email, role: role };
+        localStorage.setItem('cdsc_session', JSON.stringify(currentSession));
+        processLogin(currentSession);
+
+    } catch (error) {
+        console.error("Login Error:", error);
+        // Tampilkan pesan error yang lebih jelas
+        alert(`Login Gagal: ${error.message}\n\nPastikan email & password benar, atau cek Console (F12) untuk detail.`);
+    } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        hideLoading();
+    }
 }
 
 function showGuestRegistration() {
@@ -403,6 +495,8 @@ function showGuestRegistration() {
 
 async function processLogin(user) {
     currentUserRole = user.role;
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('appContent').style.display = 'block';
     document.getElementById('userBtn').textContent = `🚪 ${user.name} (LOGOUT)`;
     
     await bootstrapData();
@@ -411,7 +505,7 @@ async function processLogin(user) {
 
 async function handleLogout() {
     if (confirm('Keluar?')) {
-        await sb.auth.signOut();
+        if(sb) await sb.auth.signOut();
         localStorage.removeItem('cdsc_session');
         location.reload();
     }
@@ -422,7 +516,7 @@ function applyRolePermissions() {
         'super_admin': ['dashboard', 'pendaftaran', 'atlet', 'presensi', 'progres', 'penagihan', 'kalender', 'laporan'],
         'admin_pelatih': ['dashboard', 'presensi', 'progres', 'kalender', 'laporan'],
         'pendaftar': ['dashboard', 'presensi', 'kalender', 'laporan'],
-        'guest': ['pendaftaran'] // Hanya bisa daftar
+        'guest': ['pendaftaran'] 
     };
     const allowed = allowedTabs[currentUserRole] || allowedTabs['guest'];
     
@@ -447,6 +541,7 @@ function applyRolePermissions() {
    BOOTSTRAP & DATA MASTER
    ============================================================ */
 async function bootstrapData() {
+    if(!sb) return;
     showLoading();
     try {
         const [atletRes, kurRes, evtRes] = await Promise.all([
@@ -469,7 +564,8 @@ async function bootstrapData() {
         initBulanOptions();
         refreshDropdowns();
     } catch (e) {
-        alert('Gagal load data: ' + e.message);
+        console.error('Load data error:', e);
+        alert('Gagal load data dari database: ' + e.message);
     } finally { hideLoading(); }
 }
 
@@ -508,29 +604,30 @@ function switchTab(tabId) {
 }
 
 /* ============================================================
-   DASHBOARD
+   1. DASHBOARD
    ============================================================ */
 async function loadDashboard() {
     const bln = document.getElementById('dashBulan').value;
     document.getElementById('statAtletAktif').textContent = DB.atlet.filter(a => a.status === 'Aktif').length;
     
-    // Lazy fetch tagihan
-    const { data: tagihan } = await sb.from('tagihan').select('nominal, status').eq('bulan', bln);
-    let lunas = 0, belum = 0;
-    (tagihan || []).forEach(t => t.status === 'Lunas' ? lunas += Number(t.nominal) : belum++);
-    
-    document.getElementById('statMenunggak').textContent = belum;
-    document.getElementById('statPendapatan').textContent = formatRupiah(lunas);
+    if(sb) {
+        const { data: tagihan } = await sb.from('tagihan').select('nominal, status').eq('bulan', bln);
+        let lunas = 0, belum = 0;
+        (tagihan || []).forEach(t => t.status === 'Lunas' ? lunas += Number(t.nominal) : belum++);
+        
+        document.getElementById('statMenunggak').textContent = belum;
+        document.getElementById('statPendapatan').textContent = formatRupiah(lunas);
+    }
     document.getElementById('statEvent').textContent = DB.events.filter(e => e.tgl.startsWith(bln)).length;
 
-    const terbaru = [...DB.atlet].sort((a,b) => new Date(b.tgl_gabung) - new Date(a.tgl_gabung)).slice(0, 5);
+    const terbaru = [...DB.atlet].sort((a,b) => new Date(b.tgl_gabung || 0) - new Date(a.tgl_gabung || 0)).slice(0, 5);
     document.getElementById('tabelAtletTerbaru').innerHTML = terbaru.map(a => `
         <tr><td>${a.nama}</td><td>${a.ku || '-'}</td><td>${a.level || '-'}</td><td>${a.tgl_gabung || '-'}</td></tr>
     `).join('');
 }
 
 /* ============================================================
-   PENDAFTARAN & DATA ATLET
+   2. PENDAFTARAN & DATA ATLET
    ============================================================ */
 function previewUpload(e) {
     const file = e.target.files[0];
@@ -545,6 +642,7 @@ function previewUpload(e) {
 }
 
 async function submitPendaftaran() {
+    if (!sb) return alert('Sistem database belum siap.');
     const nama = document.getElementById('reg_nama').value.trim();
     const tgl = document.getElementById('reg_tgl_lahir').value;
     if (!nama || !tgl) return alert('Nama dan Tanggal Lahir wajib diisi!');
@@ -596,20 +694,105 @@ function loadAtlet() {
             <td><span class="badge badge-${a.status === 'Aktif' ? 'green' : 'red'}">${a.status}</span></td>
             <td>${a.tgl_lahir || '-'}</td>
             <td>${esc(a.ortu)} / ${esc(a.wa)}</td>
-            <td class="admin-only"><button class="btn btn-danger" onclick="hapusAtlet('${a.id}')">Hapus</button></td>
+            <td class="admin-only" style="white-space:nowrap;">
+                <button class="btn btn-primary" style="padding:4px 8px;" onclick="openModalAtlet('${a.id}')">Edit</button>
+                <button class="btn btn-danger" style="padding:4px 8px;" onclick="hapusAtlet('${a.id}')">Hapus</button>
+            </td>
         </tr>`).join('') || '<tr><td colspan="10" style="text-align:center;">Tidak ada data</td></tr>';
+}
+
+function openModalAtlet(id) {
+    const a = id ? DB.atlet.find(x => x.id === id) : {
+        id: '', nama: '', panggilan: '', level: 'Dasar', tgl_lahir: '', ortu: '', wa: '',
+        alamat: '', sekolah: '', penyakit: '-', paket: '8', tarif: 260000,
+        status: 'Aktif', jk: 'L', tgl_gabung: todayStr(), tempat_lahir: '', foto: ''
+    };
+    if (id && !a) return;
+
+    document.getElementById('modalTitle').textContent = id ? 'Edit Atlet' : 'Tambah Atlet';
+    document.getElementById('modalBox').style.maxWidth = '800px';
+    document.getElementById('modalBody').innerHTML = `
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="form-group"><label>Nama Lengkap</label><input id="m_nama" value="${esc(a.nama)}"></div>
+            <div class="form-group"><label>Panggilan</label><input id="m_panggilan" value="${esc(a.panggilan)}"></div>
+            <div class="form-group"><label>Status</label><select id="m_status"><option value="Aktif" ${a.status==='Aktif'?'selected':''}>Aktif</option><option value="Off" ${a.status==='Off'?'selected':''}>Off</option></select></div>
+            <div class="form-group"><label>Jenis Kelamin</label><select id="m_jk"><option value="L" ${a.jk==='L'?'selected':''}>Laki-laki</option><option value="P" ${a.jk==='P'?'selected':''}>Perempuan</option></select></div>
+            <div class="form-group"><label>Tgl Lahir</label><input type="date" id="m_tgl" value="${esc(a.tgl_lahir || '')}"></div>
+            <div class="form-group"><label>Tempat Lahir</label><input id="m_tempat_lahir" value="${esc(a.tempat_lahir || '')}"></div>
+            <div class="form-group"><label>Level</label><select id="m_level">
+                <option value="Dasar" ${a.level==='Dasar'?'selected':''}>Dasar</option>
+                <option value="Pemula Awal" ${a.level==='Pemula Awal'?'selected':''}>Pemula Awal</option>
+                <option value="Pemula Berkembang" ${a.level==='Pemula Berkembang'?'selected':''}>Pemula Berkembang</option>
+                <option value="Lanjutan / Prestasi" ${a.level==='Lanjutan / Prestasi'?'selected':''}>Lanjutan / Prestasi</option>
+            </select></div>
+            <div class="form-group"><label>Tanggal Bergabung</label><input type="date" id="m_tgl_gabung" value="${esc(a.tgl_gabung || '')}"></div>
+            <div class="form-group"><label>Nama Ortu</label><input id="m_ortu" value="${esc(a.ortu || '')}"></div>
+            <div class="form-group"><label>No WA Ortu</label><input id="m_wa" value="${esc(a.wa || '')}"></div>
+            <div class="form-group"><label>Alamat</label><input id="m_alamat" value="${esc(a.alamat || '')}"></div>
+            <div class="form-group"><label>Sekolah</label><input id="m_sekolah" value="${esc(a.sekolah || '')}"></div>
+            <div class="form-group"><label>Riwayat Penyakit</label><input id="m_penyakit" value="${esc(a.penyakit || '-')}"></div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Upload Foto</label>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <img id="previewFoto" src="${a.foto || 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MCIgaGVpZ2h0PSI1MCI+PHJlY3Qgd2lkdGg9IjUwIiBoZWlnaHQ9IjUwIiBmaWxsPSIjZWVlIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIiBmaWxsPSIjOTk5Ij5Gb3RvPC90ZXh0Pjwvc3ZnPg=='}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;">
+                    <input type="file" id="m_foto_file" accept="image/*" style="flex:1;" onchange="previewUploadFoto(event)">
+                    <input type="hidden" id="m_foto_base64" value="${a.foto || ''}">
+                </div>
+            </div>
+            <div class="form-group"><label>Paket Latihan</label><select id="m_paket" onchange="updateTarif()">
+                <option value="4" ${a.paket=='4'?'selected':''}>Reguler 4x</option>
+                <option value="8" ${a.paket=='8'?'selected':''}>Reguler 8x</option>
+                <option value="12" ${a.paket=='12'?'selected':''}>Reguler 12x</option>
+                <option value="Private" ${a.paket=='Private'?'selected':''}>Private</option>
+                <option value="Semi Private" ${a.paket=='Semi Private'?'selected':''}>Semi Private</option>
+            </select></div>
+            <div class="form-group"><label>Nominal Tagihan</label><input type="number" id="m_tarif" value="${a.tarif || 260000}"></div>
+        </div>`;
+    document.getElementById('modalSaveBtn').onclick = async () => {
+        const nama = document.getElementById('m_nama').value.trim();
+        if (!nama) return alert('Nama wajib');
+        const tgl = document.getElementById('m_tgl').value;
+        const data = {
+            nama, panggilan: document.getElementById('m_panggilan').value.trim(),
+            status: document.getElementById('m_status').value, jk: document.getElementById('m_jk').value,
+            tgl_lahir: tgl, tempat_lahir: document.getElementById('m_tempat_lahir').value.trim(),
+            level: document.getElementById('m_level').value, tgl_gabung: document.getElementById('m_tgl_gabung').value || null,
+            ortu: document.getElementById('m_ortu').value.trim(), wa: document.getElementById('m_wa').value.trim(),
+            alamat: document.getElementById('m_alamat').value.trim(), sekolah: document.getElementById('m_sekolah').value.trim(),
+            penyakit: document.getElementById('m_penyakit').value.trim() || '-', foto: document.getElementById('m_foto_base64').value || null,
+            paket: document.getElementById('m_paket').value, tarif: parseInt(document.getElementById('m_tarif').value) || 0,
+            ku: hitungKU(tgl)
+        };
+        showLoading();
+        try {
+            if (id) await sb.from('atlet').update(data).eq('id', id);
+            else { data.id = 'A' + Date.now(); await sb.from('atlet').insert(data); }
+            closeModal(); bootstrapData(); loadAtlet(); toast('Data disimpan');
+        } catch (e) { alert(e.message); } finally { hideLoading(); }
+    };
+    showModal();
+}
+
+function previewUploadFoto(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        document.getElementById('previewFoto').src = ev.target.result;
+        document.getElementById('m_foto_base64').value = ev.target.result;
+    };
+    reader.readAsDataURL(file);
 }
 
 async function hapusAtlet(id) {
     if (!confirm('Yakin hapus atlet?')) return;
     showLoading();
     await sb.from('atlet').delete().eq('id', id);
-    DB.atlet = DB.atlet.filter(x => x.id !== id);
-    loadAtlet(); toast('Atlet dihapus'); hideLoading();
+    bootstrapData(); loadAtlet(); toast('Atlet dihapus'); hideLoading();
 }
 
 /* ============================================================
-   PRESENSI (Tampilan Matrix Sesuai Gambar)
+   3. PRESENSI
    ============================================================ */
 function toggleModePresensi() {
     isEditPresensi = !isEditPresensi;
@@ -619,9 +802,9 @@ function toggleModePresensi() {
 
 async function loadRekapPresensi() {
     const bln = document.getElementById('rekapBulan').value;
+    const sortBy = document.getElementById('sortPresensi').value;
     showLoading();
     
-    // Ambil presensi bulan ini & rekap_bulanan
     const [presRes, rekapRes] = await Promise.all([
         sb.from('presensi').select('*').like('tgl', `${bln}%`),
         sb.from('rekap_bulanan').select('*').eq('bulan', bln)
@@ -631,36 +814,50 @@ async function loadRekapPresensi() {
     const [y, m] = bln.split('-').map(Number);
     const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => i + 1);
 
-    let html = `<table class="matrix-table"><thead><tr>
-        <th>Nama Atlet</th><th>Kelas</th><th>Paket (Bulan Ini)</th><th>Sisa Bulan Lalu</th><th>Status</th>`;
-    days.forEach(d => html += `<th>${d}</th>`);
-    html += `<th>Hadir</th><th>Sisa Sesi</th></tr></thead><tbody>`;
-
-    DB.atlet.forEach(a => {
+    let data = DB.atlet.map(a => {
         const rk = (rekapRes.data || []).find(r => r.atlet_id === a.id) || { paket: a.paket, status: a.status, sisa_manual: 0 };
-        let hadir = 0;
-        let cells = '';
-
+        let hadir = 0; const mapP = {};
+        
         days.forEach(d => {
             const tgl = `${bln}-${String(d).padStart(2, '0')}`;
             const p = (presRes.data || []).find(x => x.atlet_id === a.id && x.tgl === tgl);
             const st = p ? p.status : '';
+            mapP[tgl] = st;
             if (st === 'H') hadir++;
-            const cls = st ? st.toLowerCase() : '';
-            const click = isEditPresensi ? `onclick="cyclePresensi('${a.id}','${tgl}')" style="cursor:pointer;"` : '';
-            cells += `<td class="${cls}" ${click}>${st}</td>`;
         });
+        return { atlet: a, rk, hadir, mapP };
+    });
 
-        const sisa = (Number(rk.sisa_manual) || 0) + (parseInt(rk.paket) || 8) - hadir;
+    data.sort((x, y) => {
+        if (sortBy === 'nama_asc') return x.atlet.nama.localeCompare(y.atlet.nama);
+        if (sortBy === 'nama_desc') return y.atlet.nama.localeCompare(x.atlet.nama);
+        if (sortBy === 'hadir') return y.hadir - x.hadir;
+        return 0;
+    });
+
+    let html = `<table class="matrix-table"><thead><tr>
+        <th>Nama Atlet</th><th>Kelas</th><th>Paket</th><th>Sisa Bulan Lalu</th><th>Status</th>`;
+    days.forEach(d => html += `<th>${d}</th>`);
+    html += `<th>Hadir</th><th>Sisa Sesi</th></tr></thead><tbody>`;
+
+    data.forEach(row => {
+        const a = row.atlet;
+        const sisa = (Number(row.rk.sisa_manual) || 0) + (parseInt(row.rk.paket) || 8) - row.hadir;
 
         html += `<tr>
             <td>${esc(a.nama)}</td><td>${a.level}</td>
-            <td>${isEditPresensi ? `<select onchange="updateRekap('${a.id}', 'paket', this.value)"><option value="4" ${rk.paket=='4'?'selected':''}>4</option><option value="8" ${rk.paket=='8'?'selected':''}>8</option></select>` : rk.paket}</td>
-            <td>${isEditPresensi ? `<input type="number" style="width:50px" value="${rk.sisa_manual||0}" onchange="updateRekap('${a.id}', 'sisa_manual', this.value)">` : rk.sisa_manual || 0}</td>
-            <td>${isEditPresensi ? `<select onchange="updateRekap('${a.id}', 'status', this.value)"><option value="Aktif" ${rk.status=='Aktif'?'selected':''}>Aktif</option><option value="Off" ${rk.status=='Off'?'selected':''}>Off</option></select>` : rk.status}</td>
-            ${cells}
-            <td style="font-weight:bold;">${hadir}</td><td style="font-weight:bold; color:${sisa<0?'red':'green'}">${sisa}</td>
-        </tr>`;
+            <td>${isEditPresensi ? `<select onchange="updateRekap('${a.id}', 'paket', this.value)"><option value="4" ${row.rk.paket=='4'?'selected':''}>4</option><option value="8" ${row.rk.paket=='8'?'selected':''}>8</option><option value="12" ${row.rk.paket=='12'?'selected':''}>12</option></select>` : row.rk.paket}</td>
+            <td>${isEditPresensi ? `<input type="number" style="width:50px" value="${row.rk.sisa_manual||0}" onchange="updateRekap('${a.id}', 'sisa_manual', this.value)">` : row.rk.sisa_manual || 0}</td>
+            <td>${isEditPresensi ? `<select onchange="updateRekap('${a.id}', 'status', this.value)"><option value="Aktif" ${row.rk.status=='Aktif'?'selected':''}>Aktif</option><option value="Off" ${row.rk.status=='Off'?'selected':''}>Off</option></select>` : row.rk.status}</td>`;
+        
+        days.forEach(d => {
+            const tgl = `${bln}-${String(d).padStart(2, '0')}`;
+            const st = row.mapP[tgl] || '';
+            const cls = st ? st.toLowerCase() : '';
+            const click = isEditPresensi ? `onclick="cyclePresensi('${a.id}','${tgl}')" style="cursor:pointer;"` : '';
+            html += `<td class="${cls}" ${click}>${st}</td>`;
+        });
+        html += `<td style="font-weight:bold;">${row.hadir}</td><td style="font-weight:bold; color:${sisa<0?'red':'green'}">${sisa}</td></tr>`;
     });
     document.getElementById('matrixContainer').innerHTML = html + `</tbody></table>`;
 }
@@ -687,7 +884,126 @@ async function cyclePresensi(id, tgl) {
 }
 
 /* ============================================================
-   KALENDER EVENT
+   4. PROGRES & HARIAN
+   ============================================================ */
+let currentProgresData = [];
+
+function loadFormProgres() {
+    const id = document.getElementById('pilihAtletProgres').value;
+    const a = DB.atlet.find(x => x.id === id);
+    if (!a) return document.getElementById('formProgresContainer').innerHTML = 'Pilih Atlet';
+    
+    sb.from('progres').select('*').eq('atlet_id', id).then(({data}) => {
+        currentProgresData = data || [];
+        let html = `<h3 style="color:#075985; margin-bottom:15px;">Checklist Keterampilan: ${a.nama}</h3>`;
+        DB.masterKurikulum.forEach(g => {
+            html += `<h4 style="margin-top:15px; color:#334155;">${g.grup}</h4>`;
+            g.items.forEach(i => {
+                const isChecked = currentProgresData.some(d => d.nama_item === i.nama) ? 'checked' : '';
+                html += `<div class="target-row ${isChecked ? 'checked' : ''}" onclick="this.classList.toggle('checked'); this.querySelector('input').checked = this.classList.contains('checked')">
+                    <input type="checkbox" class="target-check" ${isChecked}>
+                    <label class="target-label">${i.nama}</label>
+                </div>`;
+            });
+        });
+        document.getElementById('formProgresContainer').innerHTML = html;
+        generatePesanHarian();
+    });
+}
+
+async function simpanProgres() {
+    const id = document.getElementById('pilihAtletProgres').value;
+    if (!id) return alert('Pilih atlet!');
+    
+    const checked = [...document.querySelectorAll('#formProgresContainer input:checked')].map(cb => ({
+        atlet_id: id, nama_item: cb.nextElementSibling.textContent, status: 'TUNTAS', tgl: todayStr()
+    }));
+    showLoading();
+    try {
+        await sb.from('progres').delete().eq('atlet_id', id);
+        if (checked.length) await sb.from('progres').insert(checked);
+        toast('Progres disimpan!'); loadFormProgres();
+    } catch (e) { alert(e.message); } finally { hideLoading(); }
+}
+
+function generatePesanHarian() {
+    const id = document.getElementById('pilihAtletProgres').value;
+    const a = DB.atlet.find(x => x.id === id);
+    if (!a) { document.getElementById('waPreviewArea').innerHTML = ''; return; }
+
+    const tglStr = todayStr();
+    const tglFormat = formatTanggalIndo(tglStr);
+    
+    const totalHadir = currentProgresData.length > 0 ? (currentProgresData.length + 1) : 1;
+    const sisa = Math.max(0, (parseInt(a.paket) || 8) - totalHadir);
+
+    const pesan = `🏊 *LAPORAN LATIHAN CDSC*\n\nAssalamualaikum, Ayah/Bunda 😊\n\nBerikut laporan perkembangan latihan ananda.\n\n📅 Tanggal: ${tglFormat}\n🏊 Kelas: ${a.level}\n📋 Pertemuan: Ke-${totalHadir}\n\n💳 *INFORMASI SESI*\nPaket: ${a.paket} Sesi\nSisa: ${sisa} sesi\n\n📌 *PENGINGAT*\nMohon bantuan Ayah/Bunda untuk mendaftarkan kehadiran ananda terlebih dahulu melalui grup WhatsApp sebelum latihan.\n\nTerima kasih atas kepercayaan Ayah/Bunda.\n\n*Best Character, Best Swimmer* 🌊`;
+
+    document.getElementById('waPreviewArea').innerHTML = `<div class="wa-bubble">${esc(pesan)}</div>`;
+    document.getElementById('waPreviewArea').dataset.text = pesan;
+}
+
+/* ============================================================
+   5. PENAGIHAN
+   ============================================================ */
+async function loadPenagihan() {
+    const bln = document.getElementById('tagihBulan').value;
+    showLoading();
+    try {
+        const { data, error } = await sb.from('tagihan').select('*').eq('bulan', bln);
+        if (error) throw error;
+
+        let totalLunas = 0, totalBelum = 0;
+        document.getElementById('tabelPenagihan').innerHTML = data.map(t => {
+            const a = DB.atlet.find(x => x.id === t.atlet_id);
+            if (t.status === 'Lunas') totalLunas += Number(t.nominal); else totalBelum += Number(t.nominal);
+            return `<tr>
+                <td>${t.tgl}</td><td><b>${a ? a.nama : 'Unknown'}</b></td>
+                <td>${formatRupiah(t.nominal)}</td>
+                <td><span class="badge badge-${t.status === 'Lunas' ? 'green' : 'red'}">${t.status}</span></td>
+                <td class="admin-only"><button class="btn ${t.status==='Lunas'?'btn-outline':'btn-success'}" style="padding:4px 8px;" onclick="toggleStatusTagihan('${t.id}', '${t.status}')">Ubah Status</button></td>
+            </tr>`;
+        }).join('') || '<tr><td colspan="5" style="text-align:center;">Belum ada tagihan. Klik Generate.</td></tr>';
+
+        document.getElementById('tagihLunas').textContent = formatRupiah(totalLunas);
+        document.getElementById('tagihBelum').textContent = formatRupiah(totalBelum);
+        document.getElementById('tagihTotal').textContent = formatRupiah(totalLunas + totalBelum);
+    } catch (e) { alert(e.message); } finally { hideLoading(); }
+}
+
+async function buatTagihanMassal() {
+    const bln = document.getElementById('tagihBulan').value;
+    if (!confirm(`Generate tagihan untuk SEMUA atlet aktif bulan ${formatBulan(bln)}?`)) return;
+    
+    showLoading();
+    try {
+        const { data: existing } = await sb.from('tagihan').select('atlet_id').eq('bulan', bln);
+        const existIds = new Set((existing || []).map(t => t.atlet_id));
+        
+        const rows = DB.atlet
+            .filter(a => a.status === 'Aktif' && !existIds.has(a.id))
+            .map(a => ({
+                id: 'INV' + Date.now() + Math.floor(Math.random()*1000),
+                atlet_id: a.id, bulan: bln, tgl: todayStr(), 
+                nominal: a.tarif || 260000, status: 'Belum Lunas'
+            }));
+
+        if (!rows.length) { toast('Semua atlet aktif sudah memiliki tagihan bulan ini'); return; }
+        const { error } = await sb.from('tagihan').insert(rows);
+        if (error) throw error;
+        toast(`${rows.length} tagihan dibuat`);
+        loadPenagihan();
+    } catch (e) { alert(e.message); } finally { hideLoading(); }
+}
+
+async function toggleStatusTagihan(id, currStatus) {
+    const newStatus = currStatus === 'Lunas' ? 'Belum Lunas' : 'Lunas';
+    await sb.from('tagihan').update({ status: newStatus, tgl_bayar: newStatus === 'Lunas' ? todayStr() : null }).eq('id', id);
+    loadPenagihan();
+}
+
+/* ============================================================
+   6. KALENDER EVENT
    ============================================================ */
 function loadKalender() {
     const bln = document.getElementById('kalenderBulan').value;
@@ -702,16 +1018,17 @@ function loadKalender() {
     for (let d = 1; d <= daysInMonth; d++) {
         const tglStr = `${bln}-${String(d).padStart(2, '0')}`;
         const evts = DB.events.filter(e => e.tgl === tglStr);
-        const evtHtml = evts.map(e => `<div style="font-size:9px; background:#fef3c7; padding:2px; margin-top:2px;">${e.nama}</div>`).join('');
+        const evtHtml = evts.map(e => `<div style="font-size:9px; background:#fef3c7; padding:2px; margin-top:2px; border-radius:3px;">${e.nama}</div>`).join('');
         html += `<div style="min-height:60px; border:1px solid #eee; padding:4px;"><b>${d}</b>${evtHtml}</div>`;
     }
     document.getElementById('calendarGrid').innerHTML = html;
 
-    // List Event
-    const evtsBln = DB.events.filter(e => e.tgl.startsWith(bln));
-    document.getElementById('listEvent').innerHTML = evtsBln.map(e => `
-        <li style="padding:8px; border-bottom:1px solid #eee;">
-            <b>${e.tgl}</b> - ${e.nama} <br><small style="color:#64748b;">Tipe: ${e.tipe}</small>
+    const allEvents = [...DB.events].sort((a,b) => a.tgl.localeCompare(b.tgl));
+    document.getElementById('listEvent').innerHTML = allEvents.map(e => `
+        <li style="padding:10px 0; border-bottom:1px solid #eee;">
+            <div style="font-size:11px; color:#0284c7; font-weight:bold;">${e.tgl}</div>
+            <div style="font-weight:bold; margin-top:2px;">${e.nama}</div>
+            <div style="font-size:10px; color:#64748b;">Tipe: ${e.tipe}</div>
         </li>
     `).join('') || '<li>Belum ada event</li>';
 }
@@ -736,49 +1053,13 @@ function openModalEvent() {
 }
 
 /* ============================================================
-   PROGRES
-   ============================================================ */
-function loadFormProgres() {
-    const id = document.getElementById('pilihAtletProgres').value;
-    const a = DB.atlet.find(x => x.id === id);
-    if (!a) return document.getElementById('formProgresContainer').innerHTML = 'Pilih Atlet';
-    
-    sb.from('progres').select('*').eq('atlet_id', id).then(({data}) => {
-        let html = `<h3>${a.nama}</h3><div style="margin-top:20px;">`;
-        DB.masterKurikulum.forEach(g => {
-            html += `<h4>${g.grup}</h4>`;
-            g.items.forEach(i => {
-                const isChecked = data && data.some(d => d.nama_item === i.nama) ? 'checked' : '';
-                html += `<div class="target-row ${isChecked ? 'checked' : ''}" onclick="this.classList.toggle('checked'); this.querySelector('input').checked = this.classList.contains('checked')">
-                    <input type="checkbox" class="target-check" ${isChecked}>
-                    <label class="target-label">${i.nama}</label>
-                </div>`;
-            });
-        });
-        html += `</div>`;
-        document.getElementById('formProgresContainer').innerHTML = html;
-    });
-}
-
-async function simpanProgres() {
-    const id = document.getElementById('pilihAtletProgres').value;
-    const checked = [...document.querySelectorAll('#formProgresContainer input:checked')].map(cb => ({
-        atlet_id: id, nama_item: cb.nextElementSibling.textContent, status: 'TUNTAS', tgl: todayStr()
-    }));
-    showLoading();
-    await sb.from('progres').delete().eq('atlet_id', id);
-    if (checked.length) await sb.from('progres').insert(checked);
-    hideLoading(); toast('Progres disimpan!');
-}
-
-/* ============================================================
-   RAPORT & INVOICE (GABUNGAN)
+   7. INVOICE & RAPORT
    ============================================================ */
 async function generateLaporan() {
     const id = document.getElementById('pilihAtletLaporan').value;
     const bln = document.getElementById('pilihBulanLaporan').value;
     const a = DB.atlet.find(x => x.id === id);
-    if (!a) return;
+    if (!a) { document.getElementById('invoiceArea').innerHTML = '<p style="padding:40px;text-align:center;">Pilih atlet</p>'; return; }
 
     showLoading();
     const [presRes, progRes, tagRes, evtRes] = await Promise.all([
@@ -792,48 +1073,88 @@ async function generateLaporan() {
     const presBln = presRes.data || [];
     const hadir = presBln.filter(p => p.status === 'H').length;
     const sisa = (parseInt(a.paket) || 8) - hadir;
+    const tglHadir = presBln.filter(p => p.status === 'H').map(p => parseInt(p.tgl.slice(8, 10))).join(', ');
     const tagihan = tagRes.data ? formatRupiah(tagRes.data.nominal) : 'Belum digenerate';
+    const bulanTeks = formatBulan(bln);
 
     document.getElementById('invoiceArea').innerHTML = `
-        <div style="border-bottom:3px solid #0284c7; padding-bottom:10px; margin-bottom:20px; display:flex; justify-content:space-between;">
-            <div>
-                <h1 style="color:#075985; margin:0; font-size:24px;">RAPORT & INVOICE</h1>
-                <p style="font-size:12px; color:#64748b;">Kolam Apya Raharja Youf 320, Cadasari</p>
+        <div class="inv-header">
+            <div class="inv-title">
+                <h1>PROGRES LATIHAN<br>& INVOICE</h1>
+                <p>Kolam Apya Raharja Youf 320, Cadasari Kab. Pandeglang</p>
             </div>
-            <div style="text-align:right;">
-                <h2 style="margin:0; font-size:18px;">${formatBulan(bln)}</h2>
-                <span style="font-size:12px; background:#f0f9ff; padding:4px 8px; border-radius:4px; font-weight:bold; color:#0284c7;">INV/${bln}/${a.id}</span>
+            <div class="inv-period">
+                <h2>PERIODE LATIHAN</h2>
+                <h3>${bulanTeks}</h3>
+                <div class="inv-nomor">INV/${bln}/${a.id}</div>
+            </div>
+        </div>
+        
+        <div class="inv-profile">
+            <table class="inv-profile-table">
+                <tr><td>ID ATLET</td><td>${a.id}</td><td>LEVEL</td><td>${a.level}</td></tr>
+                <tr><td>NAMA</td><td><b>${a.nama}</b></td><td>KU</td><td>${a.ku || '-'}</td></tr>
+                <tr><td>ORANG TUA</td><td>${a.ortu || '-'}</td><td>PAKET</td><td>${a.paket} Sesi</td></tr>
+            </table>
+        </div>
+
+        <div class="inv-section-title">PERKEMBANGAN LATIHAN</div>
+        <table class="inv-table">
+            <tr><th style="width:80%;">INDIKATOR (TARGET)</th><th style="text-align:center;">STATUS</th></tr>
+            ${(progRes.data || []).slice(-10).map(p => `<tr>
+                <td>${p.nama_item}</td>
+                <td style="text-align:center; font-weight:bold; color:#059669;">${p.status}</td>
+            </tr>`).join('') || '<tr><td colspan="2" style="text-align:center;">Belum ada data</td></tr>'}
+        </table>
+
+        <div style="display:flex; gap:20px; margin-bottom:20px;">
+            <div style="flex:1;">
+                <div class="inv-section-title">CATATAN PELATIH</div>
+                <div style="border:1px solid #e2e8f0; border-radius:8px; padding:10px; min-height:80px; font-size:12px; background:#f8fafc;">
+                    ${a.catatan_pelatih || '-'}
+                </div>
+                <div style="text-align:right; margin-top:10px; font-size:12px;">
+                    COACH: <b>Admin CDSC</b>
+                </div>
+            </div>
+            <div style="flex:1;">
+                <div class="inv-section-title">RINCIAN KEHADIRAN</div>
+                <table class="inv-table">
+                    <tr><th>TANGGAL HADIR</th><td style="text-align:center;">${tglHadir || '-'}</td></tr>
+                    <tr><th>TOTAL SESI</th><td style="text-align:center; font-weight:bold;">${hadir} Sesi</td></tr>
+                    <tr><th>SISA KUOTA</th><td style="text-align:center; font-weight:bold; color:${sisa<0?'red':'#059669'};">${sisa} Sesi</td></tr>
+                </table>
             </div>
         </div>
 
-        <table style="width:100%; font-size:12px; margin-bottom:20px;">
-            <tr><td><b>Nama Atlet</b></td><td>: ${a.nama}</td><td><b>Kelompok Umur</b></td><td>: ${a.ku || '-'}</td></tr>
-            <tr><td><b>Level / Kelas</b></td><td>: ${a.level}</td><td><b>Paket</b></td><td>: ${a.paket} Sesi</td></tr>
-        </table>
-
-        <h3 style="font-size:14px; color:#075985; border-bottom:1px solid #eee; padding-bottom:5px;">1. Kehadiran & Sisa Kuota</h3>
-        <p style="font-size:12px; margin-bottom:10px;">Hadir: <b>${hadir} Sesi</b> | Sisa Kuota: <b style="color:red;">${sisa} Sesi</b></p>
-        
-        <h3 style="font-size:14px; color:#075985; border-bottom:1px solid #eee; padding-bottom:5px; margin-top:20px;">2. Perkembangan Keterampilan</h3>
-        <ul style="font-size:12px; padding-left:20px;">
-            ${(progRes.data || []).map(p => `<li>${p.nama_item} (Tuntas)</li>`).join('') || '<li>Belum ada progres</li>'}
-        </ul>
-
-        <h3 style="font-size:14px; color:#075985; border-bottom:1px solid #eee; padding-bottom:5px; margin-top:20px;">3. Event / Lomba Bulan Ini</h3>
-        <ul style="font-size:12px; padding-left:20px;">
+        <div class="inv-section-title">EVENT BULAN INI</div>
+        <ul style="font-size:12px; margin-bottom:20px;">
             ${(evtRes.data || []).map(e => `<li>${e.tgl}: ${e.nama}</li>`).join('') || '<li>Tidak ada event</li>'}
         </ul>
 
-        <div style="margin-top:30px; text-align:right; background:#f8fafc; padding:15px; border-radius:8px;">
-            <span style="font-size:12px;">Total Tagihan Bulan Ini:</span>
-            <h2 style="color:#059669; margin:5px 0 0 0;">${tagihan}</h2>
+        <div class="inv-summary">
+            <div class="inv-summary-box">
+                <div class="inv-summary-row"><span>Biaya Paket (${a.paket} Sesi)</span><span>Rp ${Number(a.tarif).toLocaleString('id-ID')}</span></div>
+                <div class="inv-summary-row total"><span>TOTAL TAGIHAN</span><span>${tagihan}</span></div>
+            </div>
+        </div>
+
+        <div style="text-align:center; margin-top:30px; font-size:10px; color:#94a3b8; border-top:1px solid #e2e8f0; padding-top:10px;">
+            - TERIMAKASIH ATAS KEPERCAYAAN ANDA KEPADA CDSC -
         </div>
     `;
 }
 
-/* ============================================================
-   HELPER MODAL
-   ============================================================ */
+function generatePesanWA() {
+    const id = document.getElementById('pilihAtletLaporan').value;
+    const bln = document.getElementById('pilihBulanLaporan').value;
+    const a = DB.atlet.find(x => x.id === id);
+    if (!a) return;
+    const bulanTeks = formatBulan(bln);
+    const pesan = `Halo Ayah/Bunda *${a.ortu || '-'}*,\n\nBerikut laporan ananda *${a.nama}* periode *${bulanTeks}*:\n\n✅ Silakan cek lampiran raport & invoice untuk detail kehadiran dan tagihan.\n\nTerima kasih 🙏`;
+    navigator.clipboard.writeText(pesan).then(() => toast('Pesan WA disalin!'));
+}
+
 function showModal() { document.getElementById('modalOverlay').classList.add('show'); }
 function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
 

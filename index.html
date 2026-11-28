@@ -30,7 +30,7 @@
     .auth-footer a { color:#0284c7; text-decoration:none; font-weight:bold; cursor:pointer; }
 
     /* --- MAIN APP STYLES --- */
-    #appContent { display:none; } /* Disembunyikan sebelum login */
+    #appContent { display:none; }
     .form-header { background:linear-gradient(135deg,#075985 0%,#0284c7 100%); color:#fff; padding:16px; text-align:center; position:relative; display:flex; justify-content:space-between; align-items:center; }
     .form-header h1 { font-size:18px; font-weight:900; letter-spacing:.5px; flex:1; text-align:left; margin-left:20px; }
     .user-info { font-size:12px; background:rgba(255,255,255,.2); padding:8px 16px; border-radius:20px; cursor:pointer; transition:0.2s; font-weight:bold; }
@@ -152,19 +152,17 @@
         <!-- Form Login -->
         <div class="auth-form active" id="formLogin">
             <div class="input-group">
-                <label>✉️ EMAIL</label>
-                <input type="email" id="loginEmail" placeholder="email@contoh.com">
+                <label>👤 NAMA ATLET / USERNAME</label>
+                <input type="text" id="loginEmail" placeholder="Nama Lengkap Atlet / Admin">
             </div>
             <div class="input-group">
                 <label>🔒 PASSWORD</label>
-                <input type="password" id="loginPass" placeholder="Password...">
+                <input type="password" id="loginPass" placeholder="Tanggal Lahir (YYYY-MM-DD)">
                 <span class="eye-icon" onclick="togglePassword('loginPass', this)">👁️</span>
             </div>
             <button class="btn-auth" onclick="doLogin()">🔓 MASUK APLIKASI</button>
             <div class="auth-footer">
-                <a href="#" onclick="alert('Silakan hubungi Super Admin untuk reset password.')">Lupa password?</a>
-                <br><br>
-                <span>Club baru? Klik tab <b>DAFTAR CLUB</b>.</span>
+                <span style="font-size:11px;">*Atlet: Masukkan Nama Lengkap & Tgl Lahir (YYYY-MM-DD)<br>*Admin: <b>admin</b> / admin123<br>*Pelatih: <b>pelatih</b> / pelatih123</span>
             </div>
         </div>
 
@@ -332,7 +330,7 @@
                 </select>
             </div>
             <div style="display:flex; gap:8px;">
-                <button class="btn btn-outline admin-only" onclick="toggleModePresensi()" id="btnModePresensi">Mode: Edit</button>
+                <button class="btn btn-outline coach-admin-only" onclick="toggleModePresensi()" id="btnModePresensi">Mode: Edit</button>
                 <button class="btn btn-primary" onclick="printRekapPresensi()">🖨️ Print Rekap</button>
             </div>
         </div>
@@ -350,7 +348,7 @@
             </div>
             <div>
                 <button class="btn btn-primary" onclick="switchTabKeLaporan()">🖨️ Preview & Cetak Laporan</button>
-                <button class="btn btn-success admin-only" onclick="simpanProgres()">💾 Simpan Progres</button>
+                <button class="btn btn-success coach-admin-only" onclick="simpanProgres()">💾 Simpan Progres</button>
             </div>
         </div>
         <div class="container" id="formProgresContainer" style="padding:20px;"></div>
@@ -367,7 +365,7 @@
             <div><button class="btn btn-success" onclick="copyPesanHarian()">📱 Copy Laporan WA</button></div>
         </div>
         <div class="container" style="padding:20px; display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
-            <div class="admin-only">
+            <div class="coach-admin-only">
                 <h3 style="color:#075985; margin-bottom:15px;">Input Evaluasi Latihan</h3>
                 <div class="form-group"><label>Target Pembelajaran Hari Ini</label><select id="harianTarget" onchange="generateLaporanHarian()"></select></div>
                 <div class="form-group"><label>Redaksi Capaian (Hasil)</label>
@@ -418,7 +416,7 @@
     <div class="view" id="view-kalender">
         <div class="toolbar">
             <div style="display:flex; gap:8px; align-items:center;"><input type="month" class="form-control" id="kalenderBulan" onchange="loadKalender()"></div>
-            <div><button class="btn btn-success admin-only" onclick="tambahEventGlobal()">➕ Tambah Event / Lomba</button></div>
+            <div><button class="btn btn-success coach-admin-only" onclick="tambahEventGlobal()">➕ Tambah Event / Lomba</button></div>
         </div>
         <div class="container" style="padding:20px;"><div class="calendar-grid" id="calendarGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;"></div></div>
     </div>
@@ -466,6 +464,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let DB = { atlet: [], pelatih: [], masterKurikulum: [], tagihan: [], rekapBulanan: [], events: [] };
 let currentAtletId = null;
 let currentUserRole = 'pendaftar'; // super_admin, admin_pelatih, pendaftar
+let currentUserSession = null;
 let modeEditPresensi = false;
 let modeEditPenagihan = false;
 let listTarget = [];
@@ -541,97 +540,109 @@ function togglePassword(inputId, icon) {
 
 async function init() {
     initBulanOptions();
-    try {
-        const { data: { session } } = await sb.auth.getSession();
-        if (session) {
-            await processLogin(session.user);
-        } else {
-            document.getElementById('authScreen').style.display = 'flex';
-            document.getElementById('appContent').style.display = 'none';
+    
+    // Cek Session Login Manual dari LocalStorage
+    const savedSession = localStorage.getItem('cdsc_session');
+    if (savedSession) {
+        try {
+            currentUserSession = JSON.parse(savedSession);
+            await processLogin(currentUserSession);
+        } catch (e) {
+            localStorage.removeItem('cdsc_session');
+            showAuthScreen();
         }
-    } catch (e) {
-        console.error(e);
-        document.getElementById('authScreen').style.display = 'flex';
+    } else {
+        showAuthScreen();
     }
+}
+
+function showAuthScreen() {
+    document.getElementById('authScreen').style.display = 'flex';
+    document.getElementById('appContent').style.display = 'none';
 }
 
 async function doLogin() {
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPass').value;
-    if (!email || !password) { alert('Isi email & password'); return; }
+    const userVal = document.getElementById('loginEmail').value.trim(); // Menggunakan input email sebagai Nama Atlet
+    const passVal = document.getElementById('loginPass').value.trim(); // Menggunakan input pass sebagai Tgl Lahir
+
+    if (!userVal || !passVal) { alert('Isi Nama dan Tanggal Lahir!'); return; }
     
     showLoading();
     try {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        // 1. Cek Hardcoded Admin & Pelatih
+        if (userVal.toLowerCase() === 'admin' && passVal === 'admin123') {
+            loginSuccess({ name: 'Super Admin', role: 'super_admin' });
+            return;
+        }
+        if (userVal.toLowerCase() === 'pelatih' && passVal === 'pelatih123') {
+            loginSuccess({ name: 'Admin Pelatih', role: 'admin_pelatih' });
+            return;
+        }
+
+        // 2. Cek Pendaftar / Atlet (Berdasarkan Nama & Tgl Lahir di tabel atlet)
+        const { data, error } = await sb.from('atlet')
+            .select('id, nama, tgl_lahir')
+            .ilike('nama', userVal)
+            .eq('tgl_lahir', passVal);
+            
         if (error) throw error;
-        document.getElementById('loginEmail').value = '';
-        document.getElementById('loginPass').value = '';
-        await processLogin(data.user);
+
+        if (data && data.length > 0) {
+            loginSuccess({ name: data[0].nama, id: data[0].id, role: 'pendaftar' });
+        } else {
+            alert('Login Gagal: Nama Atlet tidak ditemukan atau Tanggal Lahir salah.\nPastikan format tanggal: YYYY-MM-DD (Cth: 2015-12-31)');
+        }
     } catch (e) {
-        alert('Login gagal: ' + e.message);
+        alert('Terjadi kesalahan sistem: ' + e.message);
     } finally {
         hideLoading();
     }
 }
 
+// Fungsi Daftar Club diabaikan karena atlet daftar via form pendaftaran
 async function doRegister() {
-    const nama = document.getElementById('regNama').value.trim();
-    const email = document.getElementById('regEmail').value.trim();
-    const password = document.getElementById('regPass').value;
-    if (!nama || !email || !password) { alert('Harap isi semua data!'); return; }
+    alert("Pendaftaran akun manual dinonaktifkan. Silakan daftarkan atlet melalui menu 'PENDAFTARAN' di dalam aplikasi.");
+    switchAuthTab('login');
+}
 
-    showLoading();
-    try {
-        const { data, error } = await sb.auth.signUp({
-            email: email,
-            password: password,
-            options: {
-                data: { role: 'pendaftar', nama: nama }
-            }
-        });
-        if (error) throw error;
-        
-        alert('Pendaftaran berhasil! Silakan login menggunakan email dan password Anda.');
-        switchAuthTab('login');
-        document.getElementById('regNama').value = '';
-        document.getElementById('regEmail').value = '';
-        document.getElementById('regPass').value = '';
-    } catch (e) {
-        alert('Gagal mendaftar: ' + e.message);
-    } finally {
-        hideLoading();
-    }
+function loginSuccess(user) {
+    currentUserSession = user;
+    localStorage.setItem('cdsc_session', JSON.stringify(user));
+    
+    document.getElementById('loginEmail').value = '';
+    document.getElementById('loginPass').value = '';
+    
+    processLogin(user);
 }
 
 async function processLogin(user) {
-    // Ambil role dari user_metadata, jika tidak ada default ke 'pendaftar'
-    currentUserRole = user.user_metadata?.role || 'pendaftar';
+    currentUserRole = user.role;
     
     document.getElementById('authScreen').style.display = 'none';
     document.getElementById('appContent').style.display = 'block';
     
     const btn = document.getElementById('userBtn');
-    btn.textContent = `🚪 LOGOUT (${currentUserRole.replace('_', ' ').toUpperCase()})`;
+    btn.textContent = `🚪 LOGOUT (${user.name} - ${currentUserRole.replace('_', ' ').toUpperCase()})`;
     
     await bootstrapData();
     applyRolePermissions();
 }
 
-async function handleLogout() {
+function handleLogout() {
     if (confirm('Keluar dari aplikasi?')) {
-        await sb.auth.signOut();
+        localStorage.removeItem('cdsc_session');
         location.reload();
     }
 }
 
 /* ============================================================
-   ROLE-BASED ACCESS CONTROL (RBAC)
+   ROLE-BASED ACCESS CONTROL (RBAC) - DIPERBARUI
    ============================================================ */
 function applyRolePermissions() {
     const allowedTabs = {
         'super_admin': ['dashboard', 'pendaftaran', 'atlet', 'presensi', 'progres', 'harian', 'penagihan', 'kalender', 'laporan'],
-        'admin_pelatih': ['harian', 'presensi', 'kalender', 'laporan'],
-        'pendaftar': ['pendaftaran', 'presensi', 'kalender', 'laporan']
+        'admin_pelatih': ['presensi', 'progres', 'harian', 'kalender', 'laporan'], // Sesuai request
+        'pendaftar': ['pendaftaran', 'presensi', 'kalender'] // Sesuai request (Hapus laporan)
     };
 
     const allowed = allowedTabs[currentUserRole] || allowedTabs['pendaftar'];
@@ -646,16 +657,30 @@ function applyRolePermissions() {
         }
     });
 
-    // Pindah ke tab pertama yang diizinkan (jika tab aktif sekarang tidak diizinkan)
+    // Pindah ke tab pertama yang diizinkan
     const activeTab = document.querySelector('.sheet-tab.active');
     if (!activeTab || !allowed.includes(activeTab.dataset.tab)) {
         switchTab(firstAllowedTab);
     }
 
-    // Tombol Edit/Hapus (admin-only) HANYA untuk super_admin
+    // Tombol Edit (super_admin & admin_pelatih)
     const isSuperAdmin = currentUserRole === 'super_admin';
+    const isCoach = currentUserRole === 'admin_pelatih';
+    
+    // Tombol yang butuh akses Super Admin penuh
     document.querySelectorAll('.admin-only').forEach(el => {
         if (isSuperAdmin) {
+            el.classList.remove('btn-disabled');
+            if (el.tagName === 'BUTTON') el.disabled = false;
+        } else {
+            el.classList.add('btn-disabled');
+            if (el.tagName === 'BUTTON') el.disabled = true;
+        }
+    });
+
+    // Tombol yang butuh akses Coach + Super Admin
+    document.querySelectorAll('.coach-admin-only').forEach(el => {
+        if (isSuperAdmin || isCoach) {
             el.classList.remove('btn-disabled');
             if (el.tagName === 'BUTTON') el.disabled = false;
         } else {
@@ -797,7 +822,7 @@ function refreshDropdowns() {
    AUTO-OFF TANGGAL 15
    ============================================================ */
 async function cekAutoOffAtlet() {
-    if (currentUserRole !== 'super_admin') return; // Hanya super admin yang menjalankan proses ini
+    if (currentUserRole !== 'super_admin') return;
     const today = new Date();
     if (today.getDate() < 15) return;
     const currentMonth = thisMonthStr();
@@ -825,7 +850,7 @@ async function cekAutoOffAtlet() {
             else DB.rekapBulanan.push({ atlet_id: a.id, bulan: currentMonth, status: 'Off', paket: a.paket, sisaManual: null });
         });
         localStorage.setItem(lastKey, 'true');
-        toast(`${unpaid.length} atlet di-OFF-kan otomatis (belum bayar tgl 15).`);
+        toast(`${unpaid.length} atlet di-OFF-kan otomatis.`);
         loadAtlet();
     } catch (e) {
         console.warn('Auto-off gagal:', e.message);
@@ -862,16 +887,9 @@ async function upsertRekap(atletId, bln, patch) {
     const { error } = await sb.from('rekap_bulanan').upsert(row, { onConflict: 'atlet_id,bulan' });
     if (error) throw error;
     if (existing) {
-        Object.assign(existing, {
-            paket: row.paket, status: row.status,
-            sisaManual: row.sisa_manual
-        });
+        Object.assign(existing, { paket: row.paket, status: row.status, sisaManual: row.sisa_manual });
     } else {
-        DB.rekapBulanan.push({
-            atlet_id: atletId, bulan: bln,
-            paket: row.paket, status: row.status,
-            sisaManual: row.sisa_manual
-        });
+        DB.rekapBulanan.push({ atlet_id: atletId, bulan: bln, paket: row.paket, status: row.status, sisaManual: row.sisa_manual });
     }
 }
 
@@ -947,8 +965,8 @@ async function submitPendaftaran() {
         DB.atlet.push({ ...data, presensi: [], progres: [], event: [] });
         refreshDropdowns();
         toast('Pendaftaran Berhasil!');
-        alert('Pendaftaran Berhasil! Data ananda sudah masuk ke sistem kami.');
-        // Reset
+        alert('Pendaftaran Berhasil! Data ananda sudah masuk ke sistem kami.\n\nINGAT: Login menggunakan Nama Lengkap dan Tanggal Lahir (YYYY-MM-DD).');
+        
         document.querySelectorAll('#view-pendaftaran input, #view-pendaftaran textarea').forEach(el => el.value = '');
         document.getElementById('reg_penyakit').value = '-';
         document.getElementById('reg_preview_foto').src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MCIgaGVpZ2h0PSI1MCI+PHJlY3Qgd2lkdGg9IjUwIiBoZWlnaHQ9IjUwIiBmaWxsPSIjZWVlIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIiBmaWxsPSIjOTk5Ij5Gb3RvPC90ZXh0Pjwvc3ZnPg==';
@@ -1257,7 +1275,7 @@ function importMasterExcel(e) {
    REKAP PRESENSI
    ============================================================ */
 function toggleModePresensi() {
-    if (currentUserRole !== 'super_admin') return;
+    if (currentUserRole !== 'super_admin' && currentUserRole !== 'admin_pelatih') return;
     modeEditPresensi = !modeEditPresensi;
     document.getElementById('btnModePresensi').textContent = modeEditPresensi ? 'Mode: Lihat' : 'Mode: Edit';
     loadRekapPresensi();
@@ -1355,16 +1373,21 @@ function loadRekapPresensi() {
         const optPaket = ['4', '8', '12', 'Private', 'Semi Private'].map(p =>
             `<option value="${p}" ${row.paketStr === p ? 'selected' : ''}>${p}</option>`
         ).join('');
-        const selectPaket = (modeEditPresensi && currentUserRole === 'super_admin')
+        
+        // Hanya Super Admin yang bisa edit paket/status manual di rekap
+        const canEditRekap = (modeEditPresensi && currentUserRole === 'super_admin');
+
+        const selectPaket = canEditRekap
             ? `<select class="form-control" style="padding:2px 5px; font-size:11px;" onchange="updateRekapBulanan('${a.id}', 'paket', this.value)">${optPaket}</select>`
             : `<span class="badge badge-green">${row.paketStr}</span>`;
         const optStatus = ['Aktif', 'Off'].map(s => `<option value="${s}" ${row.rk.status === s ? 'selected' : ''}>${s}</option>`).join('');
-        const selectStatus = (modeEditPresensi && currentUserRole === 'super_admin')
+        const selectStatus = canEditRekap
             ? `<select class="form-control" style="padding:2px 5px; font-size:11px;" onchange="updateRekapBulanan('${a.id}', 'status', this.value)">${optStatus}</select>`
             : `<span class="badge ${row.rk.status === 'Aktif' ? 'badge-green' : 'badge-red'}">${row.rk.status}</span>`;
-        const inputSisaLalu = (modeEditPresensi && currentUserRole === 'super_admin')
+        const inputSisaLalu = canEditRekap
             ? `<input type="number" class="form-control" style="width:60px; padding:2px 5px; font-size:11px; text-align:center;" value="${row.sisaBulanLalu}" onchange="updateSisaManual('${a.id}', this.value)">`
             : `<span style="font-weight:bold; color:${row.sisaBulanLalu < 0 ? 'red' : 'blue'};">${row.sisaBulanLalu}</span>`;
+        
         const limitBlnIni = parseInt(row.paketStr) || 8;
         const totalSisa = row.sisaBulanLalu + limitBlnIni - row.hadirBlnIni;
 
@@ -1373,7 +1396,7 @@ function loadRekapPresensi() {
             const tgl = `${bln}-${String(d).padStart(2, '0')}`;
             const st = row.mapPresensi[tgl] || '';
             const cls = st ? st.toLowerCase() : '';
-            const click = (modeEditPresensi && currentUserRole === 'super_admin') ? `onclick="cyclePresensi('${esc(a.id)}','${tgl}')" style="cursor:pointer;"` : '';
+            const click = (modeEditPresensi && (currentUserRole === 'super_admin' || currentUserRole === 'admin_pelatih')) ? `onclick="cyclePresensi('${esc(a.id)}','${tgl}')" style="cursor:pointer;"` : '';
             html += `<td class="${cls}" ${click}>${st}</td>`;
         });
         html += `<td style="font-weight:bold;">${row.hadirBlnIni}</td><td style="font-weight:900; color:${totalSisa < 0 ? 'red' : 'green'};">${totalSisa}</td></tr>`;
@@ -1383,7 +1406,7 @@ function loadRekapPresensi() {
 }
 
 async function cyclePresensi(atletId, tgl) {
-    if (currentUserRole !== 'super_admin') return;
+    if (currentUserRole !== 'super_admin' && currentUserRole !== 'admin_pelatih') return;
     const a = DB.atlet.find(x => x.id === atletId);
     if (!a) return;
     const order = ['', 'H', 'I', 'S', 'A'];
@@ -1645,7 +1668,7 @@ function loadKalender() {
 }
 
 function tambahEventGlobal() {
-    if (currentUserRole !== 'super_admin') return;
+    if (currentUserRole !== 'super_admin' && currentUserRole !== 'admin_pelatih') return;
     document.getElementById('modalTitle').textContent = 'Tambah Event / Lomba';
     document.getElementById('modalBox').style.maxWidth = '400px';
     document.getElementById('modalBody').innerHTML = `
@@ -1674,7 +1697,7 @@ function tambahEventGlobal() {
    ============================================================ */
 function toggleTargetRow(checkbox) {
     checkbox.closest('.target-row').classList.toggle('checked', checkbox.checked);
-    if (currentUserRole === 'super_admin' && checkbox.checked) {
+    if ((currentUserRole === 'super_admin' || currentUserRole === 'admin_pelatih') && checkbox.checked) {
         const lv = checkbox.dataset.level;
         const levelOrder = ['Dasar', 'Pemula Awal', 'Pemula Berkembang', 'Lanjutan / Prestasi'];
         const targetIdx = levelOrder.indexOf(lv);
@@ -1713,8 +1736,8 @@ function loadFormProgres() {
     });
     const presBadges = (a.presensi || []).slice().sort((x, y) => x.tgl.localeCompare(y.tgl)).map(p => {
         const cls = p.status === 'H' ? 'badge-green' : p.status === 'I' ? 'badge-blue' : p.status === 'S' ? 'badge-yellow' : 'badge-red';
-        const del = currentUserRole === 'super_admin' ? `onclick="hapusHadir('${p.tgl}')" title="Hapus" style="cursor:pointer;"` : '';
-        return `<span class="badge ${cls}" style="margin:2px;" ${del}>${p.tgl.slice(8, 10)} ${p.status} ${currentUserRole === 'super_admin' ? '✕' : ''}</span>`;
+        const del = (currentUserRole === 'super_admin' || currentUserRole === 'admin_pelatih') ? `onclick="hapusHadir('${p.tgl}')" title="Hapus" style="cursor:pointer;"` : '';
+        return `<span class="badge ${cls}" style="margin:2px;" ${del}>${p.tgl.slice(8, 10)} ${p.status} ${(currentUserRole === 'super_admin' || currentUserRole === 'admin_pelatih') ? '✕' : ''}</span>`;
     }).join('');
     const totalHadir = (a.presensi || []).filter(p => p.status === 'H').length;
     const sisa = Math.max(0, (parseInt(a.paket) || 8) - totalHadir);
@@ -1725,7 +1748,7 @@ function loadFormProgres() {
         </div>
         <div style="display:flex; gap:20px; flex-wrap:wrap;">
             <div style="flex:1; min-width:250px;">
-                <div class="form-group admin-only"><label>Tambah Presensi</label>
+                <div class="form-group coach-admin-only"><label>Tambah Presensi</label>
                     <input type="date" id="in_tgl" value="${todayStr()}">
                     <select id="in_status" style="margin-top:5px;">
                         <option value="H">Hadir</option><option value="I">Izin</option>
@@ -1742,7 +1765,7 @@ function loadFormProgres() {
                 <div style="border:1px solid #cbd5e1; padding:15px; border-radius:8px; max-height:500px; overflow-y:auto; background:#f8fafc;">
                     ${kurHtml}
                 </div>
-                <div class="form-group admin-only" style="margin-top:10px;">
+                <div class="form-group coach-admin-only" style="margin-top:10px;">
                     <label>Catatan Pelatih</label>
                     <textarea id="in_catatan" rows="2">${esc(a.catatan_pelatih || '')}</textarea>
                 </div>
@@ -1772,7 +1795,7 @@ async function tambahHadir() {
 }
 
 async function hapusHadir(tgl) {
-    if (currentUserRole !== 'super_admin') return;
+    if (currentUserRole !== 'super_admin' && currentUserRole !== 'admin_pelatih') return;
     if (!confirm(`Hapus presensi tgl ${tgl}?`)) return;
     try {
         const { error } = await sb.from('presensi').delete().eq('atlet_id', currentAtletId).eq('tgl', tgl);
@@ -1784,7 +1807,7 @@ async function hapusHadir(tgl) {
 }
 
 async function simpanProgres(isSilent) {
-    if (currentUserRole !== 'super_admin' && !isSilent) return;
+    if (currentUserRole !== 'super_admin' && currentUserRole !== 'admin_pelatih' && !isSilent) return;
     const a = DB.atlet.find(x => x.id === currentAtletId);
     if (!a) return;
     const catatan = document.getElementById('in_catatan')?.value ?? a.catatan_pelatih ?? '';

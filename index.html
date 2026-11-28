@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CDSC Management System v13.1</title>
-<!-- Pastikan script Supabase dimuat paling atas -->
+<title>CDSC Management System v14</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -125,7 +124,7 @@
 <!-- AUTHENTICATION PAGE -->
 <div class="auth-wrapper" id="authScreen">
     <div class="auth-card">
-        <h2 style="text-align:center; color:#075985; margin-bottom:20px; font-size:20px;">CDSC SYSTEM v13.1</h2>
+        <h2 style="text-align:center; color:#075985; margin-bottom:20px; font-size:20px;">CDSC SYSTEM v14</h2>
         
         <div class="auth-tabs">
             <button class="auth-tab active" id="tabLoginAtlet" onclick="switchAuthTab('atlet')">👨‍👩‍👧 ATLET/ORTU</button>
@@ -158,7 +157,6 @@
                 <label>🔒 PASSWORD</label>
                 <input type="password" id="loginPass" placeholder="Password Admin">
             </div>
-            <!-- Tombol ditambahkan ID agar bisa diubah status loadingnya -->
             <button class="btn-auth" id="btnLoginAdmin" style="background:#059669;" onclick="doLoginAdmin()">🔐 MASUK SISTEM</button>
         </div>
     </div>
@@ -248,7 +246,21 @@
     <!-- VIEW: DATA ATLET -->
     <div class="view" id="view-atlet">
         <div class="toolbar">
-            <input type="text" class="form-control" id="searchAtlet" placeholder="🔍 Cari Nama..." oninput="loadAtlet()">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" class="form-control" id="searchAtlet" placeholder="🔍 Cari Nama..." oninput="loadAtlet()">
+                <select class="form-control" id="filterLevelAtlet" onchange="loadAtlet()">
+                    <option value="">Semua Kelas</option>
+                    <option value="Dasar">Dasar</option>
+                    <option value="Pemula Awal">Pemula Awal</option>
+                    <option value="Pemula Berkembang">Pemula Berkembang</option>
+                    <option value="Lanjutan / Prestasi">Lanjutan / Prestasi</option>
+                </select>
+                <select class="form-control" id="filterStatusAtlet" onchange="loadAtlet()">
+                    <option value="">Semua Status</option>
+                    <option value="Aktif">Aktif</option>
+                    <option value="Off">Off</option>
+                </select>
+            </div>
             <button class="btn btn-primary admin-only" onclick="openModalAtlet('')">➕ Tambah Manual</button>
         </div>
         <div class="container" style="overflow-x:auto;">
@@ -268,6 +280,13 @@
         <div class="toolbar no-print">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <input type="month" class="form-control" id="rekapBulan" onchange="loadRekapPresensi()">
+                <select class="form-control" id="filterKelasPresensi" onchange="loadRekapPresensi()">
+                    <option value="">Semua Kelas</option>
+                    <option value="Dasar">Dasar</option>
+                    <option value="Pemula Awal">Pemula Awal</option>
+                    <option value="Pemula Berkembang">Pemula Berkembang</option>
+                    <option value="Lanjutan / Prestasi">Lanjutan / Prestasi</option>
+                </select>
                 <select class="form-control" id="sortPresensi" onchange="loadRekapPresensi()">
                     <option value="nama_asc">Urut Nama (A-Z)</option>
                     <option value="nama_desc">Urut Nama (Z-A)</option>
@@ -303,7 +322,15 @@
     <!-- VIEW: PENAGIHAN -->
     <div class="view" id="view-penagihan">
         <div class="toolbar">
-            <input type="month" class="form-control" id="tagihBulan" onchange="loadPenagihan()">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="month" class="form-control" id="tagihBulan" onchange="loadPenagihan()">
+                <input type="text" class="form-control" id="searchTagih" placeholder="🔍 Cari Nama..." oninput="loadPenagihan()">
+                <select class="form-control" id="filterStatusTagih" onchange="loadPenagihan()">
+                    <option value="">Semua Status</option>
+                    <option value="Lunas">Lunas</option>
+                    <option value="Belum Lunas">Belum Lunas</option>
+                </select>
+            </div>
             <button class="btn btn-success admin-only" onclick="buatTagihanMassal()">➕ Generate Tagihan</button>
         </div>
         <div class="dash-grid" style="grid-template-columns: repeat(3, 1fr);">
@@ -319,7 +346,7 @@
         </div>
         <div class="container" style="overflow-x:auto;">
             <table>
-                <thead><tr><th>Tanggal</th><th>Nama Atlet</th><th>Nominal</th><th>Status</th><th class="admin-only">Aksi</th></tr></thead>
+                <thead><tr><th>Tanggal</th><th>Nama Atlet</th><th>Nominal</th><th>Status</th><th>Keterangan</th></tr></thead>
                 <tbody id="tabelPenagihan"></tbody>
             </table>
         </div>
@@ -375,18 +402,13 @@
 
 <script>
 /* ============================================================
-   INIT & SUPABASE (DENGAN PENGAMAN)
+   INIT & SUPABASE
    ============================================================ */
 const SUPABASE_URL = 'https://zvpimfdoivfltoqcfxdd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_DLEisB389nfStXqPnpi70Q_dDhHvZmK';
 
 let sb; 
-try {
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-} catch(e) {
-    console.error("Gagal inisialisasi Supabase:", e);
-    alert("Sistem gagal memuat koneksi database. Periksa koneksi internet Anda.");
-}
+try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e) { console.error(e); }
 
 let DB = { atlet: [], masterKurikulum: [], events: [] };
 let currentUserRole = 'guest';
@@ -447,9 +469,7 @@ async function doLoginAtlet() {
         } else {
             alert('Login Gagal: Nama atau Tanggal Lahir tidak cocok.');
         }
-    } catch(err) {
-        alert('Error koneksi: ' + err.message);
-    } finally { hideLoading(); }
+    } catch(err) { alert('Error koneksi: ' + err.message); } finally { hideLoading(); }
 }
 
 async function doLoginAdmin() {
@@ -458,9 +478,8 @@ async function doLoginAdmin() {
     const pass = document.getElementById('loginPass').value;
     
     if (!email || !pass) return alert('Isi Email dan Password!');
-    if (!sb) return alert('Sistem database belum siap. Coba refresh halaman.');
+    if (!sb) return alert('Sistem database belum siap.');
     
-    // Ubah tombol jadi loading
     const originalText = btn.innerHTML;
     btn.innerHTML = '⏳ MEMPROSES...';
     btn.disabled = true;
@@ -477,8 +496,7 @@ async function doLoginAdmin() {
 
     } catch (error) {
         console.error("Login Error:", error);
-        // Tampilkan pesan error yang lebih jelas
-        alert(`Login Gagal: ${error.message}\n\nPastikan email & password benar, atau cek Console (F12) untuk detail.`);
+        alert(`Login Gagal: ${error.message}`);
     } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;
@@ -565,7 +583,7 @@ async function bootstrapData() {
         refreshDropdowns();
     } catch (e) {
         console.error('Load data error:', e);
-        alert('Gagal load data dari database: ' + e.message);
+        alert('Gagal load data: ' + e.message);
     } finally { hideLoading(); }
 }
 
@@ -681,7 +699,12 @@ async function submitPendaftaran() {
 
 function loadAtlet() {
     const q = (document.getElementById('searchAtlet').value || '').toLowerCase();
-    const list = DB.atlet.filter(a => (a.nama || '').toLowerCase().includes(q));
+    const fLevel = document.getElementById('filterLevelAtlet').value;
+    const fStatus = document.getElementById('filterStatusAtlet').value;
+
+    let list = DB.atlet.filter(a => (a.nama || '').toLowerCase().includes(q));
+    if(fLevel) list = list.filter(a => a.level === fLevel);
+    if(fStatus) list = list.filter(a => a.status === fStatus);
     
     document.getElementById('tabelAtlet').innerHTML = list.map(a => `
         <tr>
@@ -792,17 +815,18 @@ async function hapusAtlet(id) {
 }
 
 /* ============================================================
-   3. PRESENSI
+   3. PRESENSI (DIPERBAIKI)
    ============================================================ */
 function toggleModePresensi() {
     isEditPresensi = !isEditPresensi;
-    document.getElementById('btnModePresensi').textContent = isEditPresensi ? 'Mode: Edit' : 'Mode: Lihat';
+    document.getElementById('btnModePresensi').textContent = isEditPresensi ? 'Mode: Lihat' : 'Mode: Edit';
     loadRekapPresensi();
 }
 
 async function loadRekapPresensi() {
     const bln = document.getElementById('rekapBulan').value;
     const sortBy = document.getElementById('sortPresensi').value;
+    const fKelas = document.getElementById('filterKelasPresensi').value;
     showLoading();
     
     const [presRes, rekapRes] = await Promise.all([
@@ -828,6 +852,8 @@ async function loadRekapPresensi() {
         return { atlet: a, rk, hadir, mapP };
     });
 
+    if(fKelas) data = data.filter(d => d.atlet.level === fKelas);
+
     data.sort((x, y) => {
         if (sortBy === 'nama_asc') return x.atlet.nama.localeCompare(y.atlet.nama);
         if (sortBy === 'nama_desc') return y.atlet.nama.localeCompare(x.atlet.nama);
@@ -836,7 +862,7 @@ async function loadRekapPresensi() {
     });
 
     let html = `<table class="matrix-table"><thead><tr>
-        <th>Nama Atlet</th><th>Kelas</th><th>Paket</th><th>Sisa Bulan Lalu</th><th>Status</th>`;
+        <th>Nama Atlet</th><th>Kelas (Edit)</th><th>Paket</th><th>Sisa Lalu</th><th>Status</th>`;
     days.forEach(d => html += `<th>${d}</th>`);
     html += `<th>Hadir</th><th>Sisa Sesi</th></tr></thead><tbody>`;
 
@@ -845,7 +871,8 @@ async function loadRekapPresensi() {
         const sisa = (Number(row.rk.sisa_manual) || 0) + (parseInt(row.rk.paket) || 8) - row.hadir;
 
         html += `<tr>
-            <td>${esc(a.nama)}</td><td>${a.level}</td>
+            <td>${esc(a.nama)}</td>
+            <td>${isEditPresensi ? `<select onchange="updateKelasAtlet('${a.id}', this.value)" style="padding:2px;"><option value="Dasar" ${a.level=='Dasar'?'selected':''}>Dasar</option><option value="Pemula Awal" ${a.level=='Pemula Awal'?'selected':''}>Pemula Awal</option><option value="Pemula Berkembang" ${a.level=='Pemula Berkembang'?'selected':''}>Pemula Berkembang</option><option value="Lanjutan / Prestasi" ${a.level=='Lanjutan / Prestasi'?'selected':''}>Lanjutan</option></select>` : a.level}</td>
             <td>${isEditPresensi ? `<select onchange="updateRekap('${a.id}', 'paket', this.value)"><option value="4" ${row.rk.paket=='4'?'selected':''}>4</option><option value="8" ${row.rk.paket=='8'?'selected':''}>8</option><option value="12" ${row.rk.paket=='12'?'selected':''}>12</option></select>` : row.rk.paket}</td>
             <td>${isEditPresensi ? `<input type="number" style="width:50px" value="${row.rk.sisa_manual||0}" onchange="updateRekap('${a.id}', 'sisa_manual', this.value)">` : row.rk.sisa_manual || 0}</td>
             <td>${isEditPresensi ? `<select onchange="updateRekap('${a.id}', 'status', this.value)"><option value="Aktif" ${row.rk.status=='Aktif'?'selected':''}>Aktif</option><option value="Off" ${row.rk.status=='Off'?'selected':''}>Off</option></select>` : row.rk.status}</td>`;
@@ -860,6 +887,14 @@ async function loadRekapPresensi() {
         html += `<td style="font-weight:bold;">${row.hadir}</td><td style="font-weight:bold; color:${sisa<0?'red':'green'}">${sisa}</td></tr>`;
     });
     document.getElementById('matrixContainer').innerHTML = html + `</tbody></table>`;
+}
+
+async function updateKelasAtlet(id, val) {
+    await sb.from('atlet').update({ level: val }).eq('id', id);
+    toast('Kelas Atlet diupdate');
+    // Update local DB
+    const a = DB.atlet.find(x => x.id === id);
+    if(a) a.level = val;
 }
 
 async function updateRekap(id, field, val) {
@@ -884,7 +919,7 @@ async function cyclePresensi(id, tgl) {
 }
 
 /* ============================================================
-   4. PROGRES & HARIAN
+   4. PROGRES & HARIAN (FIX DOUBLE)
    ============================================================ */
 let currentProgresData = [];
 
@@ -918,10 +953,15 @@ async function simpanProgres() {
     const checked = [...document.querySelectorAll('#formProgresContainer input:checked')].map(cb => ({
         atlet_id: id, nama_item: cb.nextElementSibling.textContent, status: 'TUNTAS', tgl: todayStr()
     }));
+    
+    // Gunakan Set untuk memastikan tidak ada item yang duplikat
+    const uniqueChecked = Array.from(new Set(checked.map(c => c.nama_item)))
+        .map(nama_item => checked.find(c => c.nama_item === nama_item));
+
     showLoading();
     try {
         await sb.from('progres').delete().eq('atlet_id', id);
-        if (checked.length) await sb.from('progres').insert(checked);
+        if (uniqueChecked.length) await sb.from('progres').insert(uniqueChecked);
         toast('Progres disimpan!'); loadFormProgres();
     } catch (e) { alert(e.message); } finally { hideLoading(); }
 }
@@ -944,31 +984,52 @@ function generatePesanHarian() {
 }
 
 /* ============================================================
-   5. PENAGIHAN
+   5. PENAGIHAN (DIPERBAIKI ERROR & FITUR)
    ============================================================ */
 async function loadPenagihan() {
     const bln = document.getElementById('tagihBulan').value;
+    const q = document.getElementById('searchTagih').value.toLowerCase();
+    const fStatus = document.getElementById('filterStatusTagih').value;
+    
     showLoading();
     try {
         const { data, error } = await sb.from('tagihan').select('*').eq('bulan', bln);
         if (error) throw error;
 
+        let filteredData = data;
+        if (q) filteredData = filteredData.filter(t => {
+            const a = DB.atlet.find(x => x.id === t.atlet_id);
+            return a && a.nama.toLowerCase().includes(q);
+        });
+        if (fStatus) filteredData = filteredData.filter(t => t.status === fStatus);
+
         let totalLunas = 0, totalBelum = 0;
-        document.getElementById('tabelPenagihan').innerHTML = data.map(t => {
+        document.getElementById('tabelPenagihan').innerHTML = filteredData.map(t => {
             const a = DB.atlet.find(x => x.id === t.atlet_id);
             if (t.status === 'Lunas') totalLunas += Number(t.nominal); else totalBelum += Number(t.nominal);
+            
+            const isLunas = t.status === 'Lunas';
             return `<tr>
                 <td>${t.tgl}</td><td><b>${a ? a.nama : 'Unknown'}</b></td>
                 <td>${formatRupiah(t.nominal)}</td>
-                <td><span class="badge badge-${t.status === 'Lunas' ? 'green' : 'red'}">${t.status}</span></td>
-                <td class="admin-only"><button class="btn ${t.status==='Lunas'?'btn-outline':'btn-success'}" style="padding:4px 8px;" onclick="toggleStatusTagihan('${t.id}', '${t.status}')">Ubah Status</button></td>
+                <td><span class="badge badge-${isLunas ? 'green' : 'red'}" style="cursor:pointer;" onclick="toggleStatusTagihan('${t.id}', '${t.status}')" title="Klik ubah status">${t.status}</span></td>
+                <td><input type="text" class="form-control" style="padding:4px 8px; font-size:11px;" value="${t.keterangan || ''}" placeholder="Isi ket..." onchange="updateKeteranganTagihan('${t.id}', this.value)"></td>
             </tr>`;
-        }).join('') || '<tr><td colspan="5" style="text-align:center;">Belum ada tagihan. Klik Generate.</td></tr>';
+        }).join('') || '<tr><td colspan="5" style="text-align:center;">Belum ada tagihan.</td></tr>';
 
-        document.getElementById('tagihLunas').textContent = formatRupiah(totalLunas);
-        document.getElementById('tagihBelum').textContent = formatRupiah(totalBelum);
-        document.getElementById('tagihTotal').textContent = formatRupiah(totalLunas + totalBelum);
+        // Total dihitung dari keseluruhan, bukan yang difilter
+        let gLunas = 0, gBelum = 0;
+        data.forEach(t => t.status === 'Lunas' ? gLunas += Number(t.nominal) : gBelum += Number(t.nominal));
+
+        document.getElementById('tagihLunas').textContent = formatRupiah(gLunas);
+        document.getElementById('tagihBelum').textContent = formatRupiah(gBelum);
+        document.getElementById('tagihTotal').textContent = formatRupiah(gLunas + gBelum);
     } catch (e) { alert(e.message); } finally { hideLoading(); }
+}
+
+async function updateKeteranganTagihan(id, val) {
+    await sb.from('tagihan').update({ keterangan: val }).eq('id', id);
+    toast('Keterangan disimpan');
 }
 
 async function buatTagihanMassal() {
@@ -980,12 +1041,13 @@ async function buatTagihanMassal() {
         const { data: existing } = await sb.from('tagihan').select('atlet_id').eq('bulan', bln);
         const existIds = new Set((existing || []).map(t => t.atlet_id));
         
+        // Perbaikan: Pastikan ID benar-benar unik (tambahkan index)
         const rows = DB.atlet
             .filter(a => a.status === 'Aktif' && !existIds.has(a.id))
-            .map(a => ({
-                id: 'INV' + Date.now() + Math.floor(Math.random()*1000),
+            .map((a, index) => ({
+                id: 'INV-' + bln + '-' + a.id, // Format ID unik berdasarkan bulan & ID Atlet
                 atlet_id: a.id, bulan: bln, tgl: todayStr(), 
-                nominal: a.tarif || 260000, status: 'Belum Lunas'
+                nominal: a.tarif || 260000, status: 'Belum Lunas', keterangan: ''
             }));
 
         if (!rows.length) { toast('Semua atlet aktif sudah memiliki tagihan bulan ini'); return; }
@@ -993,7 +1055,7 @@ async function buatTagihanMassal() {
         if (error) throw error;
         toast(`${rows.length} tagihan dibuat`);
         loadPenagihan();
-    } catch (e) { alert(e.message); } finally { hideLoading(); }
+    } catch (e) { alert('Gagal: ' + e.message); } finally { hideLoading(); }
 }
 
 async function toggleStatusTagihan(id, currStatus) {

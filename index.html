@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CDSC Management System v10</title>
+<title>Pendaftaran Atlet - CDSC Management System v10</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -135,7 +135,7 @@
             <button class="btn btn-outline" style="flex:1;" onclick="closeLogin()">Batal</button>
             <button class="btn btn-primary" style="flex:2;" onclick="doLogin()">Masuk</button>
         </div>
-        <p style="margin-top:15px; font-size:10px; color:#666;">*Gunakan akun Supabase (email + password)</p>
+        <p style="margin-top:15px; font-size:10px; color:#666;">*Khusus Pengelola / Admin</p>
     </div>
 </div>
 
@@ -145,8 +145,8 @@
 </div>
 
 <div class="sheet-tabs no-print">
-    <button class="sheet-tab active" data-tab="dashboard" onclick="switchTab('dashboard', this)">📊 DASHBOARD</button>
-    <button class="sheet-tab" data-tab="pendaftaran" onclick="switchTab('pendaftaran', this)">📝 PENDAFTARAN</button>
+    <button class="sheet-tab active" data-tab="pendaftaran" onclick="switchTab('pendaftaran', this)">📝 PENDAFTARAN</button>
+    <button class="sheet-tab" data-tab="dashboard" onclick="switchTab('dashboard', this)">📊 DASHBOARD</button>
     <button class="sheet-tab" data-tab="atlet" onclick="switchTab('atlet', this)">👶 DATA ATLET</button>
     <button class="sheet-tab" data-tab="presensi" onclick="switchTab('presensi', this)">📅 REKAP PRESENSI</button>
     <button class="sheet-tab" data-tab="progres" onclick="switchTab('progres', this)">📝 INPUT PROGRES</button>
@@ -156,7 +156,39 @@
     <button class="sheet-tab" data-tab="laporan" onclick="switchTab('laporan', this)">📄 INVOICE & RAPORT</button>
 </div>
 
-<div class="view active" id="view-dashboard">
+<div class="view active" id="view-pendaftaran">
+    <div class="container" style="padding:20px; max-width:800px;">
+        <h2 style="color:#075985; margin-bottom:20px; text-align:center; font-size: 22px;">PENDAFTARAN ATLET BARU (JOIN CLUB)</h2>
+        <p style="text-align:center; color:#64748b; margin-bottom:20px; font-size:13px;">Silakan isi formulir di bawah ini dengan lengkap dan benar.</p>
+        
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+            <div class="form-group"><label>Nama Lengkap *</label><input id="reg_nama" placeholder="Sesuai Akta Kelahiran"></div>
+            <div class="form-group"><label>Nama Panggilan</label><input id="reg_panggilan"></div>
+            <div class="form-group"><label>Tempat Lahir</label><input id="reg_tempat_lahir"></div>
+            <div class="form-group"><label>Tanggal Lahir</label><input type="date" id="reg_tgl_lahir"></div>
+            <div class="form-group"><label>Jenis Kelamin</label><select id="reg_jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
+            <div class="form-group"><label>Pilih Paket *</label>
+                <select id="reg_paket"><option value="4">Reguler 4x</option><option value="8" selected>Reguler 8x</option><option value="12">Reguler 12x</option><option value="Private">Private</option><option value="Semi Private">Semi Private</option></select>
+            </div>
+            <div class="form-group"><label>Nama Orang Tua *</label><input id="reg_ortu"></div>
+            <div class="form-group"><label>No WA Orang Tua *</label><input id="reg_wa" placeholder="cth: 0812..."></div>
+            <div class="form-group"><label>Sekolah</label><input id="reg_sekolah"></div>
+            <div class="form-group"><label>Riwayat Penyakit</label><input id="reg_penyakit" value="-"></div>
+            <div class="form-group" style="grid-column: span 2;"><label>Alamat Lengkap</label><textarea id="reg_alamat" rows="2"></textarea></div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Upload Foto Atlet (Opsional)</label>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <img id="reg_preview_foto" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MCIgaGVpZ2h0PSI1MCI+PHJlY3Qgd2lkdGg9IjUwIiBoZWlnaHQ9IjUwIiBmaWxsPSIjZWVlIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIiBmaWxsPSIjOTk5Ij5Gb3RvPC90ZXh0Pjwvc3ZnPg==" style="width:50px;height:50px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;">
+                    <input type="file" id="reg_foto" accept="image/*" style="flex:1;" onchange="previewUploadReg(event)">
+                    <input type="hidden" id="reg_foto_base64" value="">
+                </div>
+            </div>
+        </div>
+        <button class="btn btn-success" style="width:100%; padding:15px; font-size:16px; margin-top:20px; border-radius:8px;" onclick="submitPendaftaran()">🚀 Daftarkan Atlet Sekarang</button>
+    </div>
+</div>
+
+<div class="view" id="view-dashboard">
     <div class="toolbar">
         <h3 style="color:#075985;">Statistik Bulan:</h3>
         <input type="month" class="form-control" id="dashBulan" onchange="loadDashboard()">
@@ -181,36 +213,6 @@
             <input type="file" id="restoreFile" style="display:none;" accept=".json" onchange="restoreJSON(event)">
             <button class="btn btn-danger admin-only" onclick="resetData()">🗑️ Bersihkan Data (Reset)</button>
         </div>
-    </div>
-</div>
-
-<div class="view" id="view-pendaftaran">
-    <div class="container" style="padding:20px; max-width:800px;">
-        <h2 style="color:#075985; margin-bottom:20px; text-align:center;">Formulir Pendaftaran Atlet Baru</h2>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
-            <div class="form-group"><label>Nama Lengkap *</label><input id="reg_nama"></div>
-            <div class="form-group"><label>Nama Panggilan</label><input id="reg_panggilan"></div>
-            <div class="form-group"><label>Tempat Lahir</label><input id="reg_tempat_lahir"></div>
-            <div class="form-group"><label>Tanggal Lahir</label><input type="date" id="reg_tgl_lahir"></div>
-            <div class="form-group"><label>Jenis Kelamin</label><select id="reg_jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
-            <div class="form-group"><label>Pilih Paket *</label>
-                <select id="reg_paket"><option value="4">Reguler 4x</option><option value="8" selected>Reguler 8x</option><option value="12">Reguler 12x</option><option value="Private">Private</option><option value="Semi Private">Semi Private</option></select>
-            </div>
-            <div class="form-group"><label>Nama Orang Tua *</label><input id="reg_ortu"></div>
-            <div class="form-group"><label>No WA Orang Tua *</label><input id="reg_wa" placeholder="cth: 0812..."></div>
-            <div class="form-group"><label>Sekolah</label><input id="reg_sekolah"></div>
-            <div class="form-group"><label>Riwayat Penyakit</label><input id="reg_penyakit" value="-"></div>
-            <div class="form-group" style="grid-column: span 2;"><label>Alamat Lengkap</label><textarea id="reg_alamat" rows="2"></textarea></div>
-            <div class="form-group" style="grid-column: span 2;">
-                <label>Upload Foto Atlet</label>
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <img id="reg_preview_foto" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MCIgaGVpZ2h0PSI1MCI+PHJlY3Qgd2lkdGg9IjUwIiBoZWlnaHQ9IjUwIiBmaWxsPSIjZWVlIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIiBmaWxsPSIjOTk5Ij5Gb3RvPC90ZXh0Pjwvc3ZnPg==" style="width:50px;height:50px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;">
-                    <input type="file" id="reg_foto" accept="image/*" style="flex:1;" onchange="previewUploadReg(event)">
-                    <input type="hidden" id="reg_foto_base64" value="">
-                </div>
-            </div>
-        </div>
-        <button class="btn btn-success" style="width:100%; padding:12px; font-size:14px; margin-top:15px;" onclick="submitPendaftaran()">Daftarkan Atlet Sekarang</button>
     </div>
 </div>
 
@@ -466,11 +468,10 @@ async function init() {
         } else {
             isAdmin = false;
             updateUIBasedOnRole();
-            document.getElementById('loginScreen').classList.add('show');
+            // Modal login TIDAK otomatis tampil agar publik bisa langsung isi form pendaftaran
         }
     } catch (e) {
         console.error(e);
-        document.getElementById('loginScreen').classList.add('show');
     }
 }
 
@@ -787,7 +788,7 @@ function previewUploadReg(event) {
 }
 
 async function submitPendaftaran() {
-    if (!isAdmin) return alert('Login dulu');
+    // Menghapus syarat isAdmin agar publik bisa mendaftar
     const nama = document.getElementById('reg_nama').value.trim();
     const ortu = document.getElementById('reg_ortu').value.trim();
     const wa = document.getElementById('reg_wa').value.trim();
@@ -821,6 +822,7 @@ async function submitPendaftaran() {
         DB.atlet.push({ ...data, presensi: [], progres: [], event: [] });
         refreshDropdowns();
         toast('Pendaftaran Berhasil!');
+        alert('Pendaftaran Berhasil! Data ananda sudah masuk ke sistem kami.');
         // Reset
         document.querySelectorAll('#view-pendaftaran input, #view-pendaftaran textarea').forEach(el => el.value = '');
         document.getElementById('reg_penyakit').value = '-';

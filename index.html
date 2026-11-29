@@ -63,6 +63,7 @@
     .matrix-table .a{background:#fee2e2;color:#991b1b; cursor:pointer;}
     .filter-row th { padding:4px; background:#f1f5f9; }
     .filter-row input, .filter-row select { width:100%; padding:4px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px; }
+    .edit-input { width:100%; padding:4px; border:1px solid #0284c7; border-radius:4px; font-size:11px; }
     
     /* DROPDOWN SELECT DI DALAM TABEL */
     .matrix-table select.presensi-select { padding: 2px; font-size: 11px; border-radius: 4px; border: 1px solid #cbd5e1; cursor:pointer; text-align:center; font-weight:bold;}
@@ -560,7 +561,6 @@ async function submitPendaftaran() {
         alert('Pendaftaran Berhasil!'); if (currentUserRole === 'guest') location.reload(); else { document.querySelectorAll('#view-pendaftaran input, #view-pendaftaran textarea').forEach(el => el.value = ''); bootstrapData(); }
     } catch (e) { alert('Gagal: ' + e.message); } finally { hideLoading(); }
 }
-
 /* DATA ATLET */
 function toggleModeAtlet() { isEditAtlet = !isEditAtlet; document.getElementById('btnModeAtlet').textContent = isEditAtlet ? '💾 Mode: Edit' : '✏️ Mode: Lihat'; loadAtlet(); }
 function toggleKolomAtlet() { const p = document.getElementById('kolomAtletPanel'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; }
@@ -651,7 +651,7 @@ function openModalAtlet(id) {
 function previewUploadFoto(e) { const reader = new FileReader(); reader.onload = (ev) => { document.getElementById('previewFoto').src = ev.target.result; document.getElementById('m_foto_base64').value = ev.target.result; }; reader.readAsDataURL(e.target.files[0]); }
 async function hapusAtlet(id) { if (!confirm('Yakin hapus atlet?')) return; showLoading(); await sb.from('atlet').delete().eq('id', id); bootstrapData(); loadAtlet(); toast('Atlet dihapus'); hideLoading(); }
 
-/* PRESENSI ATLET (DROPDOWN) */
+/* PRESENSI ATLET (AUTO-SAVE TANPA REFRESH TABEL) */
 function toggleModePresensi() {
     isEditPresensi = !isEditPresensi;
     document.getElementById('btnModePresensi').textContent = isEditPresensi ? '💾 Mode: Edit' : '✏️ Mode: Lihat';
@@ -668,16 +668,22 @@ async function loadRekapPresensi() {
         days.forEach(d => { const tgl=`${bln}-${String(d).padStart(2,'0')}`; const p=(presRes.data||[]).find(x=>x.atlet_id===a.id && x.tgl===tgl); const st=p?p.status:''; mapP[tgl]=st; if(st==='H') hadir++; });
         return { atlet: a, rk, hadir, mapP };
     });
+    
     let html = `<table class="matrix-table" id="tabelPresensi"><thead><tr><th>Nama Atlet</th><th>L/P</th><th>KU</th><th>Kelas</th><th>Paket</th><th>Sisa Lalu</th><th>Status</th>`;
     days.forEach(d => html += `<th>${d}</th>`); html += `<th>Hadir</th><th>Sisa Sesi</th></tr></thead><tbody>`;
+    
     data.forEach(row => {
         const a = row.atlet; const sisa = (Number(row.rk.sisa_manual)||0) + (parseInt(row.rk.paket)||8) - row.hadir;
-        html += `<tr><td>${esc(a.nama)}</td><td>${a.jk||'-'}</td><td>${a.ku||'-'}</td><td>${a.level}</td><td>${row.rk.paket}</td><td>${row.rk.sisa_manual||0}</td><td>${row.rk.status}</td>`;
+        // Tambahkan ID pada row dan kolom hadir/sisa untuk update real-time
+        html += `<tr id="row-${a.id}">
+            <td>${esc(a.nama)}</td><td>${a.jk||'-'}</td><td>${a.ku||'-'}</td><td>${a.level}</td><td>${row.rk.paket}</td><td>${row.rk.sisa_manual||0}</td><td>${row.rk.status}</td>`;
+            
         days.forEach(d => {
             const tgl = `${bln}-${String(d).padStart(2,'0')}`; const st = row.mapP[tgl]||'';
             if (isEditPresensi) {
+                // Dropdown dengan ID unik
                 html += `<td>
-                    <select class="presensi-select ${st.toLowerCase()}" onchange="updatePresensiDropdown('${a.id}','${tgl}',this.value)">
+                    <select id="sel-${a.id}-${tgl}" class="presensi-select ${st.toLowerCase()}" onchange="updatePresensiDropdown('${a.id}','${tgl}',this.value, ${row.rk.paket}, ${row.rk.sisa_manual||0})">
                         <option value="" ${st===''?'selected':''}>-</option>
                         <option value="H" ${st==='H'?'selected':''}>H</option>
                         <option value="I" ${st==='I'?'selected':''}>I</option>
@@ -689,17 +695,51 @@ async function loadRekapPresensi() {
                 html += `<td class="${st?st.toLowerCase():''}">${st}</td>`;
             }
         });
-        html += `<td style="font-weight:bold;">${row.hadir}</td><td style="font-weight:bold; color:${sisa<0?'red':'green'}">${sisa}</td></tr>`;
+        html += `<td style="font-weight:bold;" id="hadir-${a.id}">${row.hadir}</td><td style="font-weight:bold; color:${sisa<0?'red':'green'}" id="sisa-${a.id}">${sisa}</td></tr>`;
     });
     document.getElementById('matrixContainer').innerHTML = html + `</tbody></table>`;
 }
-async function updatePresensiDropdown(id, tgl, val) {
-    if (val) await sb.from('presensi').upsert({ atlet_id: id, tgl, status: val }, { onConflict: 'atlet_id,tgl' });
-    else await sb.from('presensi').delete().eq('atlet_id', id).eq('tgl', tgl);
-    loadRekapPresensi();
+async function updatePresensiDropdown(id, tgl, val, paket, sisaManual) {
+    // 1. Ubah warna secara instan
+    const sel = document.getElementById(`sel-${id}-${tgl}`);
+    if(sel) { sel.className = `presensi-select ${val.toLowerCase()}`; }
+
+    // 2. Simpan ke database di background
+    if (val) {
+        await sb.from('presensi').upsert({ atlet_id: id, tgl, status: val }, { onConflict: 'atlet_id,tgl' });
+    } else {
+        await sb.from('presensi').delete().eq('atlet_id', id).eq('tgl', tgl);
+    }
+    toast('Presensi tersimpan');
+
+    // 3. Hitung ulang Hadir & Sisa tanpa render ulang tabel
+    const row = document.getElementById(`row-${id}`);
+    if(row) {
+        let totalH = 0;
+        row.querySelectorAll('select').forEach(s => { if(s.value === 'H') totalH++; });
+        
+        const cellHadir = document.getElementById(`hadir-${id}`);
+        if(cellHadir) cellHadir.textContent = totalH;
+
+        const sisa = (Number(sisaManual) || 0) + (parseInt(paket) || 8) - totalH;
+        const cellSisa = document.getElementById(`sisa-${id}`);
+        if(cellSisa) {
+            cellSisa.textContent = sisa;
+            cellSisa.style.color = sisa < 0 ? 'red' : 'green';
+        }
+    }
 }
+
 function printPresensi() {
     const clone = document.getElementById('tabelPresensi').cloneNode(true);
+    // Ganti select dropdown dengan teks biasa agar rapi saat diprint
+    clone.querySelectorAll('select').forEach(sel => {
+        const val = sel.value;
+        const td = sel.parentElement;
+        td.textContent = val;
+        td.className = val ? val.toLowerCase() : '';
+    });
+
     const ths = clone.querySelectorAll('thead th'); const trs = clone.querySelectorAll('tbody tr');
     let colsToShow = [0,1,2,3,4,5,6]; const totalCols = ths.length;
     for(let i=7; i<totalCols-2; i++) {
@@ -710,6 +750,7 @@ function printPresensi() {
     colsToShow.push(totalCols-2, totalCols-1); 
     Array.from(ths).forEach((th, i) => { if(!colsToShow.includes(i)) th.remove(); });
     trs.forEach(tr => { Array.from(tr.children).forEach((td, i) => { if(!colsToShow.includes(i)) td.remove(); }); });
+    
     document.getElementById('printArea').innerHTML = `<h2>REKAP KEHADIRAN ATLET</h2>` + clone.outerHTML;
     window.print();
 }
@@ -737,7 +778,7 @@ async function generateWAText() {
     document.getElementById('wa_text').innerText = text;
 }
 
-/* PRESENSI PELATIH (DROPDOWN) */
+/* PRESENSI PELATIH (AUTO-SAVE) */
 function toggleModePelatih() {
     isEditPelatih = !isEditPelatih;
     document.getElementById('btnModePelatih').textContent = isEditPelatih ? '💾 Mode: Edit' : '✏️ Mode: Lihat';
@@ -752,15 +793,20 @@ async function loadPresensiPelatih() {
     const [y, m] = bln.split('-').map(Number); const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => i + 1);
     let html = `<table class="matrix-table"><thead><tr><th>Nama Pelatih</th><th>Total Hadir</th>`;
     days.forEach(d => html += `<th>${d}</th>`); html += `</tr></thead><tbody>`;
+    
     uniquePelatih.forEach(p => {
-        let hadirCount = 0; let rowHtml = `<tr><td>${esc(p)}</td>`;
+        let hadirCount = 0; 
+        const rowId = p.replace(/\s+/g, '-'); // ID unik untuk baris pelatih
+        let rowHtml = `<tr id="row-pelatih-${rowId}"><td>${esc(p)}</td>`;
+        
         days.forEach(d => { const tgl = `${bln}-${String(d).padStart(2,'0')}`; const rec = (data||[]).find(x=>x.tgl===tgl && x.nama_pelatih===p); if(rec && rec.status==='H') hadirCount++; });
-        rowHtml += `<td style="font-weight:bold;">${hadirCount}</td>`;
+        rowHtml += `<td style="font-weight:bold;" id="hadir-pelatih-${rowId}">${hadirCount}</td>`;
+        
         days.forEach(d => {
             const tgl = `${bln}-${String(d).padStart(2,'0')}`; const rec = (data||[]).find(x=>x.tgl===tgl && x.nama_pelatih===p); const st = rec ? rec.status : '';
             if (isEditPelatih) {
                 rowHtml += `<td>
-                    <select class="presensi-select ${st.toLowerCase()}" onchange="updatePresensiPelatihDropdown('${tgl}','${esc(p)}',this.value)">
+                    <select id="sel-pelatih-${rowId}-${tgl}" class="presensi-select ${st.toLowerCase()}" onchange="updatePresensiPelatihDropdown('${tgl}','${esc(p)}',this.value, '${rowId}')">
                         <option value="" ${st===''?'selected':''}>-</option>
                         <option value="H" ${st==='H'?'selected':''}>H</option>
                         <option value="I" ${st==='I'?'selected':''}>I</option>
@@ -776,10 +822,24 @@ async function loadPresensiPelatih() {
     });
     document.getElementById('matrixPelatihContainer').innerHTML = html + `</tbody></table>`;
 }
-async function updatePresensiPelatihDropdown(tgl, nama, val) {
-    if (val) await sb.from('presensi_pelatih').upsert({ tgl, nama_pelatih: nama, status: val }, { onConflict: 'tgl,nama_pelatih' });
-    else await sb.from('presensi_pelatih').delete().eq('tgl', tgl).eq('nama_pelatih', nama);
-    loadPresensiPelatih();
+async function updatePresensiPelatihDropdown(tgl, nama, val, rowId) {
+    const sel = document.getElementById(`sel-pelatih-${rowId}-${tgl}`);
+    if(sel) { sel.className = `presensi-select ${val.toLowerCase()}`; }
+
+    if (val) {
+        await sb.from('presensi_pelatih').upsert({ tgl, nama_pelatih: nama, status: val }, { onConflict: 'tgl,nama_pelatih' });
+    } else {
+        await sb.from('presensi_pelatih').delete().eq('tgl', tgl).eq('nama_pelatih', nama);
+    }
+    toast('Presensi Pelatih tersimpan');
+
+    const row = document.getElementById(`row-pelatih-${rowId}`);
+    if(row) {
+        let totalH = 0;
+        row.querySelectorAll('select').forEach(s => { if(s.value === 'H') totalH++; });
+        const cellHadir = document.getElementById(`hadir-pelatih-${rowId}`);
+        if(cellHadir) cellHadir.textContent = totalH;
+    }
 }
 async function tambahPelatih() {
     const nama = document.getElementById('inputNamaPelatih').value.trim(); if(!nama) return;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CDSC Management System v18</title>
+<title>CDSC Management System v19</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -139,7 +139,7 @@
 <!-- AUTH -->
 <div class="auth-wrapper" id="authScreen">
     <div class="auth-card">
-        <h2 style="text-align:center; color:#075985; margin-bottom:20px; font-size:20px;">CDSC SYSTEM v18</h2>
+        <h2 style="text-align:center; color:#075985; margin-bottom:20px; font-size:20px;">CDSC SYSTEM v19</h2>
         <div class="auth-tabs">
             <button class="auth-tab active" id="tabLoginAtlet" onclick="switchAuthTab('atlet')">👨‍👩‍👧 ATLET/ORTU</button>
             <button class="auth-tab" id="tabLoginAdmin" onclick="switchAuthTab('admin')">🔐 ADMIN/PELATIH</button>
@@ -606,7 +606,7 @@ function switchTab(tabId) {
     if (tabId==='progres') loadFormProgres();
     if (tabId==='penagihan') loadPenagihan(); if (tabId==='kalender') loadKalender(); if (tabId==='laporan') generateLaporan();
 }
-/* ============================================================
+   /* ============================================================
    DASHBOARD & EXPORT IMPORT GLOBAL
    ============================================================ */
 async function loadDashboard() {
@@ -943,34 +943,64 @@ async function cyclePresensiPelatih(tgl, nama, currStatus, rowId) {
     } catch(err) { alert("Gagal simpan presensi pelatih: " + err.message); }
 }
 
-// --- KIRIM WA ---
+// --- KIRIM WA (SUDAH DIPERBAIKI) ---
 function openModalWA() {
     document.getElementById('modalTitle').textContent = 'Kirim Laporan WA';
-    document.getElementById('modalBody').innerHTML = `<div class="form-group"><label>Pilih Tanggal Latihan</label><input type="date" id="wa_tgl" value="${todayStr()}"></div><div class="wa-preview" id="wa_text" style="margin-top:10px; white-space:pre-wrap;"></div><button class="btn btn-wa" style="width:100%; margin-top:10px;" onclick="navigator.clipboard.writeText(document.getElementById('wa_text').innerText).then(()=>toast('Disalin!'))">📱 Copy Teks</button>`;
-    document.getElementById('wa_tgl').onchange = generateWAText;
-    generateWAText(); document.getElementById('modalSaveBtn').style.display = 'none'; showModal();
+    document.getElementById('modalBody').innerHTML = `
+        <div class="form-group"><label>Pilih Tanggal Latihan</label><input type="date" id="wa_tgl" value="${todayStr()}" onchange="generateWAText()"></div>
+        <div class="form-group">
+            <label>Redaksi Pesan (Bisa Diedit Manual):</label>
+            <textarea id="wa_text" style="width:100%; height:300px; padding:10px; font-family:'Segoe UI', sans-serif; font-size:13px; line-height:1.5; border-radius:8px; border:1px solid #cbd5e1; white-space:pre-wrap;"></textarea>
+        </div>
+        <button class="btn btn-wa" style="width:100%;" onclick="navigator.clipboard.writeText(document.getElementById('wa_text').value).then(()=>toast('Teks berhasil disalin!'))">📱 Copy Teks ke WA</button>`;
+    generateWAText(); 
+    document.getElementById('modalSaveBtn').style.display = 'none'; 
+    showModal();
 }
+
 async function generateWAText() {
     const tgl = document.getElementById('wa_tgl').value; if(!tgl) return;
     const bln = tgl.slice(0,7);
-    const [presRes, rekapRes] = await Promise.all([ sb.from('presensi').select('*').eq('tgl', tgl).eq('status','H'), sb.from('rekap_bulanan').select('*').eq('bulan', bln) ]);
-    const hadirIds = (presRes.data||[]).map(d=>d.atlet_id); const hadir = DB.atlet.filter(a => hadirIds.includes(a.id));
+    const startDate = `${bln}-01`; const endDate = `${bln}-31`;
+
+    // Ambil data presensi hari ini, rekap bulanan, dan presensi sebulan penuh (untuk hitung sisa)
+    const [presHariIni, rekapBln, presBln] = await Promise.all([ 
+        sb.from('presensi').select('*').eq('tgl', tgl).eq('status','H'), 
+        sb.from('rekap_bulanan').select('*').eq('bulan', bln),
+        sb.from('presensi').select('atlet_id').gte('tgl', startDate).lte('tgl', endDate).eq('status','H')
+    ]);
+    
+    const hadirIds = (presHariIni.data||[]).map(d=>d.atlet_id); 
+    const hadir = DB.atlet.filter(a => hadirIds.includes(a.id));
     const formatTgl = new Date(tgl+'T00:00:00').toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
     const blnStr = formatBulan(bln);
+    
     let text = `*DAFTAR LATIHAN CDSC - PERIODE ${blnStr.toUpperCase()}*\n- ${formatTgl}\n- Pukul 08.00 - 09.30 WIB\n- Pertemuan Ke : \n\n`;
     const groups = { 'Lanjutan / Prestasi': { icon: '📗', title: 'KELAS LANJUTAN' }, 'Pemula Berkembang': { icon: '📘', title: 'PEMULA BERKEMBANG' }, 'Pemula Awal': { icon: '📘', title: 'PEMULA AWAL' }, 'Dasar': { icon: '📙', title: 'KELAS DASAR' } };
+    
     for (const [lvl, info] of Object.entries(groups)) {
         const atletLvl = hadir.filter(a => a.level === lvl);
         if(atletLvl.length) { 
             text += `*${info.icon}${info.title}*\n`; 
             atletLvl.forEach((a, i) => {
-                const rk = (rekapRes.data||[]).find(r=>r.atlet_id===a.id) || { paket: a.paket, sisa_manual: 0 };
-                text += `${i+1}. ${a.nama} (KU: ${a.ku} | Paket: ${rk.paket} | Sisa: ${rk.sisa_manual} Sesi)\n`; 
+                const rk = (rekapBln.data||[]).find(r=>r.atlet_id===a.id) || { paket: a.paket || 8, sisa_manual: 0 };
+                const paket = rk.paket || a.paket || 8;
+                const sisaLalu = Number(rk.sisa_manual) || 0;
+                
+                // Hitung total kehadiran bulan ini
+                const totalHadirBln = (presBln.data||[]).filter(p=>p.atlet_id===a.id).length;
+                const sisaSesi = sisaLalu + paket - totalHadirBln;
+
+                // Fallback string
+                const displayKu = a.ku || '-';
+                const displayNama = a.nama || '-';
+
+                text += `${i+1}. ${displayNama} (KU: ${displayKu} | Paket: ${paket} | Sisa: ${sisaSesi} Sesi)\n`; 
             }); 
             text += `\n`; 
         }
     }
-    document.getElementById('wa_text').innerText = text;
+    document.getElementById('wa_text').value = text;
 }
 
 /* ============================================================
@@ -1036,8 +1066,12 @@ async function loadPenagihan() {
             const a = DB.atlet.find(x => x.id === t.atlet_id);
             if (t.status === 'Lunas') totalLunas += Number(t.nominal); else totalBelum += Number(t.nominal);
             const hadir = (presData||[]).filter(p=>p.atlet_id===t.atlet_id).length; const sisa = (parseInt(a?.paket)||8) - hadir;
+            
             const statusBadge = `<span id="badge-${t.id}" class="badge badge-${t.status==='Lunas'?'green':'red'}" style="cursor:pointer; padding:6px 12px;" onclick="toggleStatusTagihan('${t.id}', '${t.status}')" title="Klik untuk ubah status">${t.status}</span>`;
-            if(isEditTagih) { return `<tr><td>${t.tgl}</td><td><b>${a ? a.nama : 'Unknown'}</b></td><td><input type="number" class="edit-input" value="${t.nominal}" onchange="updateTagih('${t.id}','nominal',this.value)"></td><td>${sisa} Sesi</td><td>${statusBadge}</td><td><input type="text" class="edit-input" value="${t.keterangan || ''}" onchange="updateTagih('${t.id}','keterangan',this.value)"></td></tr>`; }
+
+            if(isEditTagih) {
+                return `<tr><td>${t.tgl}</td><td><b>${a ? a.nama : 'Unknown'}</b></td><td><input type="number" class="edit-input" value="${t.nominal}" onchange="updateTagih('${t.id}','nominal',this.value)"></td><td>${sisa} Sesi</td><td>${statusBadge}</td><td><input type="text" class="edit-input" value="${t.keterangan || ''}" onchange="updateTagih('${t.id}','keterangan',this.value)"></td></tr>`;
+            }
             return `<tr><td>${t.tgl}</td><td><b>${a ? a.nama : 'Unknown'}</b></td><td>${formatRupiah(t.nominal)}</td><td>${sisa} Sesi</td><td>${statusBadge}</td><td>${t.keterangan || '-'}</td></tr>`;
         }).join('') || '<tr><td colspan="6" style="text-align:center;">Belum ada tagihan.</td></tr>';
         
@@ -1134,4 +1168,4 @@ window.addEventListener('load', () => {
 });
 </script>
 </body>
-</html>   
+</html>

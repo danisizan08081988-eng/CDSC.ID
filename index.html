@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CDSC Management System v17</title>
+<title>CDSC Management System v18</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -139,7 +139,7 @@
 <!-- AUTH -->
 <div class="auth-wrapper" id="authScreen">
     <div class="auth-card">
-        <h2 style="text-align:center; color:#075985; margin-bottom:20px; font-size:20px;">CDSC SYSTEM v17</h2>
+        <h2 style="text-align:center; color:#075985; margin-bottom:20px; font-size:20px;">CDSC SYSTEM v18</h2>
         <div class="auth-tabs">
             <button class="auth-tab active" id="tabLoginAtlet" onclick="switchAuthTab('atlet')">👨‍👩‍👧 ATLET/ORTU</button>
             <button class="auth-tab" id="tabLoginAdmin" onclick="switchAuthTab('admin')">🔐 ADMIN/PELATIH</button>
@@ -236,7 +236,7 @@
         </div>
     </div>
 
-    <!-- DATABASE (GABUNGAN ATLET & PELATIH) -->
+    <!-- DATABASE -->
     <div class="view" id="view-database">
         <div class="sheet-tabs no-print" style="position:static; border-bottom:2px solid #cbd5e1; background:#f8fafc;">
             <button class="sheet-tab active" id="tabDataAtlet" onclick="switchSubTab('atlet')" style="padding:10px 20px; font-size:12px;">👶 Data Atlet</button>
@@ -313,7 +313,7 @@
         </div>
     </div>
 
-    <!-- PRESENSI (GABUNGAN ATLET & PELATIH) -->
+    <!-- PRESENSI -->
     <div class="view" id="view-presensi">
         <div class="sheet-tabs no-print" style="position:static; border-bottom:2px solid #cbd5e1; background:#f8fafc;">
             <button class="sheet-tab active" id="tabPresAtlet" onclick="switchPresensiTab('atlet')" style="padding:10px 20px; font-size:12px;">👶 Presensi Atlet</button>
@@ -332,7 +332,6 @@
                     <button class="btn btn-primary" onclick="printPresensi()">🖨️ Print (H Saja)</button>
                 </div>
             </div>
-            <!-- FILTER PRESENSI (Poin 2) -->
             <div style="background:#fff; padding:10px 16px; display:flex; gap:10px; flex-wrap:wrap; border-bottom:1px solid #e2e8f0;" class="no-print">
                 <input type="text" id="f_pres_nama" class="form-control" placeholder="🔍 Cari Nama..." oninput="loadRekapPresensi()" style="width:200px;">
                 <select id="f_pres_level" class="form-control" onchange="loadRekapPresensi()">
@@ -362,8 +361,7 @@
             <div class="container" style="overflow-x:auto;" id="matrixPelatihContainer"></div>
         </div>
     </div>
-
-    <!-- PROGRES & HARIAN -->
+        <!-- PROGRES & HARIAN -->
     <div class="view" id="view-progres">
         <div class="toolbar">
             <select class="form-control" id="pilihAtletProgres" onchange="loadFormProgres()" style="min-width:250px;"></select>
@@ -475,14 +473,13 @@ let currentProgresData = [];
 let currentHadirCount = 0;
 
 // ==========================================
-// POIN 4: 21 INDIKATOR DENGAN SUB-POIN (SESUAIKAN TEKS DI BAWAH INI)
+// 21 INDIKATOR DENGAN SUB-POIN (SESUAIKAN TEKS)
 // ==========================================
 const INDIKATOR_21 = [
     { id: 1, title: "1. KESELAMATAN DAN PENGUASAAN AIR", subs: ["a. Berani masuk kolam", "b. Mengapung telungkup", "c. Mengapung telentang"] },
     { id: 2, title: "2. GERAKAN KAKI DAN GAYA BEBAS", subs: ["a. Kick di dinding", "b. Kick dengan papan", "c. Kick tanpa papan"] },
     { id: 3, title: "3. PENGEMBANGAN EMPAT GAYA", subs: ["a. Gaya Bebas", "b. Gaya Punggung", "c. Gaya Dada", "d. Gaya Kupu-kupu"] },
     { id: 4, title: "4. PENCAKAIAN & PENGEMBANGAN LANJUTAN", subs: ["a. Koordinasi napas", "b. Pembalikan (Turn)", "c. Finish"] },
-    // Silakan tambahkan Indikator 5 sampai 21 di sini bro (sesuai PDF)
     { id: 5, title: "5. Indikator Kelima", subs: ["a. Sub 5.1", "b. Sub 5.2"] },
     { id: 6, title: "6. Indikator Keenam", subs: ["a. Sub 6.1", "b. Sub 6.2"] },
     { id: 7, title: "7. Indikator Ketujuh", subs: ["a. Sub 7.1"] },
@@ -583,10 +580,7 @@ async function bootstrapData() {
             sb.from('events').select('*').order('tgl')
         ]);
         DB.atlet = atletRes.data || []; DB.pelatih = pelatihRes.data || []; DB.events = evtRes.data || [];
-        
-        // Master Kurikulum diganti dengan 21 Indikator Accordion
         DB.masterKurikulum = INDIKATOR_21;
-        
         initBulanOptions(); refreshDropdowns();
     } catch (e) { alert('Gagal load: ' + e.message); } finally { hideLoading(); }
 }
@@ -716,45 +710,29 @@ function loadAtlet() {
         }
     }).join('') || '<tr><td colspan="9" style="text-align:center;">Tidak ada data</td></tr>';
 }
-
-async function updateAtletInline(id, field, val) { 
-    await sb.from('atlet').update({ [field]: val }).eq('id', id); 
-    const a = DB.atlet.find(x => x.id === id); if(a) a[field] = val; 
-    toast('Tersimpan'); 
-}
+async function updateAtletInline(id, field, val) { await sb.from('atlet').update({ [field]: val }).eq('id', id); const a = DB.atlet.find(x => x.id === id); if(a) a[field] = val; toast('Tersimpan'); }
 async function updateTglLahirInline(id, tgl) { 
-    const ku = hitungKU(tgl); 
-    await sb.from('atlet').update({ tgl_lahir: tgl, ku: ku }).eq('id', id); 
+    const ku = hitungKU(tgl); await sb.from('atlet').update({ tgl_lahir: tgl, ku: ku }).eq('id', id); 
     const a = DB.atlet.find(x => x.id === id); if(a) { a.tgl_lahir = tgl; a.ku = ku; } 
-    const row = document.getElementById(`atlet-row-${id}`);
-    if(row) row.querySelector('.col-ku').innerHTML = `<b>${ku||'-'}</b>`;
-    toast('KU Diperbarui'); 
+    const row = document.getElementById(`atlet-row-${id}`); if(row) row.querySelector('.col-ku').innerHTML = `<b>${ku||'-'}</b>`; toast('KU Diperbarui'); 
 }
-
 function exportExcel(type) {
-    if(type === 'atlet') {
-        const wb = XLSX.utils.table_to_book(document.getElementById('tabelAtlet'));
-        XLSX.writeFile(wb, 'Data_Atlet_CDSC.xlsx');
-    } else if(type === 'pelatih') {
-        const wb = XLSX.utils.table_to_book(document.getElementById('tabelPelatih'));
-        XLSX.writeFile(wb, 'Data_Pelatih_CDSC.xlsx');
-    }
+    if(type === 'atlet') { const wb = XLSX.utils.table_to_book(document.getElementById('tabelAtlet')); XLSX.writeFile(wb, 'Data_Atlet_CDSC.xlsx'); }
+    else if(type === 'pelatih') { const wb = XLSX.utils.table_to_book(document.getElementById('tabelPelatih')); XLSX.writeFile(wb, 'Data_Pelatih_CDSC.xlsx'); }
 }
 function importExcel(type) { document.getElementById(`fileImport${type.charAt(0).toUpperCase() + type.slice(1)}`).click(); }
 function prosesImport(e, type) {
     const file = e.target.files[0]; if(!file) return;
     const reader = new FileReader();
     reader.onload = async (evt) => {
-        const wb = XLSX.read(new Uint8Array(evt.target.result), {type:'array'}); 
-        const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        const wb = XLSX.read(new Uint8Array(evt.target.result), {type:'array'}); const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
         showLoading();
         try {
             if(type === 'atlet') {
                 const rows = data.map(r => ({ id: 'A'+Date.now()+Math.random().toString(36).substr(2,5), nama: r['Nama Atlet']||r['Nama']||'', tgl_lahir: r['Tgl Lahir']||null, ku: r['KU']||'', jk: r['L/P']||'L', level: r['Level/Kelas']||'Dasar', paket: r['Paket']||'8', status: r['Status']||'Aktif' }));
                 await sb.from('atlet').insert(rows); 
             }
-            bootstrapData(); if(type==='atlet') loadAtlet(); else loadPelatih(); 
-            toast('Import Berhasil');
+            bootstrapData(); if(type==='atlet') loadAtlet(); else loadPelatih(); toast('Import Berhasil');
         } catch(err) { alert(err.message); } finally { hideLoading(); }
     };
     reader.readAsArrayBuffer(file);
@@ -849,25 +827,17 @@ function switchPresensiTab(tab) {
 function toggleModePresensi() { isEditPresensi = !isEditPresensi; document.getElementById('btnModePresensi').textContent = isEditPresensi ? '💾 Mode: Edit' : '✏️ Mode: Lihat'; loadRekapPresensi(); }
 async function loadRekapPresensi() {
     const bln = document.getElementById('rekapBulan').value; showLoading();
-    
-    // Ambil nilai Filter
+    const startDate = `${bln}-01`; const endDate = `${bln}-31`;
     const fNama = document.getElementById('f_pres_nama').value.toLowerCase();
     const fLevel = document.getElementById('f_pres_level').value;
     const fKU = document.getElementById('f_pres_ku').value;
     const fStatus = document.getElementById('f_pres_status').value;
 
-    const [presRes, rekapRes] = await Promise.all([ sb.from('presensi').select('*').like('tgl', `${bln}%`), sb.from('rekap_bulanan').select('*').eq('bulan', bln) ]);
+    const [presRes, rekapRes] = await Promise.all([ sb.from('presensi').select('*').gte('tgl', startDate).lte('tgl', endDate), sb.from('rekap_bulanan').select('*').eq('bulan', bln) ]);
     hideLoading();
-    const [y, m] = bln.split('-').map(Number); const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => i + 1);
     
-    // Filter Data Atlet
-    let filteredAtlet = DB.atlet.filter(a => 
-        (a.nama||'').toLowerCase().includes(fNama) && 
-        (!fLevel || a.level===fLevel) && 
-        (!fKU || a.ku===fKU) &&
-        (!fStatus || a.status===fStatus)
-    );
-
+    const [y, m] = bln.split('-').map(Number); const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => i + 1);
+    let filteredAtlet = DB.atlet.filter(a => (a.nama||'').toLowerCase().includes(fNama) && (!fLevel || a.level===fLevel) && (!fKU || a.ku===fKU) && (!fStatus || a.status===fStatus));
     let data = filteredAtlet.map(a => {
         const rk = (rekapRes.data||[]).find(r=>r.atlet_id===a.id) || { paket: a.paket, status: a.status, sisa_manual: 0 };
         let hadir = 0; const mapP = {};
@@ -880,89 +850,55 @@ async function loadRekapPresensi() {
     
     data.forEach(row => {
         const a = row.atlet; const sisa = (Number(row.rk.sisa_manual)||0) + (parseInt(row.rk.paket)||8) - row.hadir;
-        
         const paketCell = isEditPresensi ? `<input type="number" class="edit-input" value="${row.rk.paket}" style="width:50px;" onchange="editRekapInline('${a.id}','paket',this.value, this)">` : row.rk.paket;
         const sisaLaluCell = isEditPresensi ? `<input type="number" class="edit-input" value="${row.rk.sisa_manual||0}" style="width:50px;" onchange="editRekapInline('${a.id}','sisa_manual',this.value, this)">` : (row.rk.sisa_manual||0);
 
         html += `<tr id="row-${a.id}">
-            <td>${esc(a.nama)}</td><td>${a.jk||'-'}</td><td>${a.ku||'-'}</td><td>${a.level}</td>
-            <td>${paketCell}</td><td>${sisaLaluCell}</td><td>${row.rk.status}</td>`;
+            <td>${esc(a.nama)}</td><td>${a.jk||'-'}</td><td>${a.ku||'-'}</td><td>${a.level}</td><td>${paketCell}</td><td>${sisaLaluCell}</td><td>${row.rk.status}</td>`;
             
         days.forEach(d => {
             const tgl = `${bln}-${String(d).padStart(2,'0')}`; const st = row.mapP[tgl]||'';
             const cls = st ? st.toLowerCase() : '';
-            
-            if (isEditPresensi) {
-                // Poin 1: Menggunakan ID unik dan onclick langsung
-                html += `<td id="cell-${a.id}-${tgl}" class="cell-click ${cls}" onclick="cyclePresensi('${a.id}','${tgl}','${st}', ${row.rk.paket}, ${row.rk.sisa_manual||0})">${st}</td>`;
-            } else {
-                html += `<td class="${cls}">${st}</td>`;
-            }
+            if (isEditPresensi) { html += `<td id="cell-${a.id}-${tgl}" class="cell-click ${cls}" onclick="cyclePresensi('${a.id}','${tgl}','${st}', ${row.rk.paket}, ${row.rk.sisa_manual||0})">${st}</td>`; } 
+            else { html += `<td class="${cls}">${st}</td>`; }
         });
         html += `<td style="font-weight:bold;" id="hadir-${a.id}">${row.hadir}</td><td style="font-weight:bold; color:${sisa<0?'red':'green'}" id="sisa-${a.id}">${sisa}</td></tr>`;
     });
     document.getElementById('matrixContainer').innerHTML = html + `</tbody></table>`;
 }
-
 async function cyclePresensi(id, tgl, currStatus, paket, sisaManual) {
     if (!isEditPresensi) return;
-    const order = ['', 'H', 'I', 'S', 'A'];
-    const nextStatus = order[(order.indexOf(currStatus) + 1) % order.length];
-    
+    const order = ['', 'H', 'I', 'S', 'A']; const nextStatus = order[(order.indexOf(currStatus) + 1) % order.length];
     try {
-        if (nextStatus) {
-            const { error } = await sb.from('presensi').upsert({ atlet_id: id, tgl, status: nextStatus }, { onConflict: 'atlet_id,tgl' });
-            if (error) throw error;
-        } else {
-            const { error } = await sb.from('presensi').delete().eq('atlet_id', id).eq('tgl', tgl);
-            if (error) throw error;
-        }
+        if (nextStatus) { const { error } = await sb.from('presensi').upsert({ atlet_id: id, tgl, status: nextStatus }, { onConflict: 'atlet_id,tgl' }); if (error) throw error; } 
+        else { const { error } = await sb.from('presensi').delete().eq('atlet_id', id).eq('tgl', tgl); if (error) throw error; }
         
-        // Update UI dengan ID unik
         const cell = document.getElementById(`cell-${id}-${tgl}`);
-        if(cell) {
-            cell.className = `cell-click ${nextStatus.toLowerCase()}`;
-            cell.textContent = nextStatus;
-            cell.setAttribute('onclick', `cyclePresensi('${id}','${tgl}','${nextStatus}', ${paket}, ${sisaManual})`);
-        }
+        if(cell) { cell.className = `cell-click ${nextStatus.toLowerCase()}`; cell.textContent = nextStatus; cell.setAttribute('onclick', `cyclePresensi('${id}','${tgl}','${nextStatus}', ${paket}, ${sisaManual})`); }
         
-        // Hitung ulang kolom Hadir & Sisa
-        const row = document.getElementById(`row-${id}`);
-        let totalH = 0;
+        const row = document.getElementById(`row-${id}`); let totalH = 0;
         row.querySelectorAll('td.cell-click').forEach(td => { if(td.textContent.trim() === 'H') totalH++; });
         document.getElementById(`hadir-${id}`).textContent = totalH;
-        
         const sisa = (Number(sisaManual)||0) + (parseInt(paket)||8) - totalH;
-        const cellSisa = document.getElementById(`sisa-${id}`);
-        if(cellSisa) { cellSisa.textContent = sisa; cellSisa.style.color = sisa < 0 ? 'red' : 'green'; }
+        const cellSisa = document.getElementById(`sisa-${id}`); if(cellSisa) { cellSisa.textContent = sisa; cellSisa.style.color = sisa < 0 ? 'red' : 'green'; }
         toast('Presensi tersimpan');
-    } catch (err) {
-        alert("Gagal menyimpan presensi. Pastikan RLS Database & constraint UNIQUE sudah diatur.\n\nError: " + err.message);
-    }
+    } catch (err) { alert("Gagal menyimpan presensi: " + err.message); }
 }
-
 async function editRekapInline(id, field, val, el) {
     const bln = document.getElementById('rekapBulan').value;
     const { error } = await sb.from('rekap_bulanan').upsert({ atlet_id: id, bulan: bln, [field]: val }, { onConflict: 'atlet_id,bulan' });
-    if(error) alert("Gagal update rekap: " + error.message);
-    else toast('Rekap diupdate');
+    if(error) alert("Gagal update rekap: " + error.message); else toast('Rekap diupdate');
 }
-
 function printPresensi() {
     const clone = document.getElementById('tabelPresensi').cloneNode(true);
     clone.querySelectorAll('input').forEach(inp => { const td = inp.parentElement; td.textContent = inp.value; });
     const ths = clone.querySelectorAll('thead th'); const trs = clone.querySelectorAll('tbody tr');
     let colsToShow = [0,1,2,3,4,5,6]; const totalCols = ths.length;
-    for(let i=7; i<totalCols-2; i++) {
-        let hasH = false;
-        trs.forEach(tr => { if(tr.children[i] && tr.children[i].textContent.trim() === 'H') hasH = true; });
-        if(hasH) colsToShow.push(i);
-    }
+    for(let i=7; i<totalCols-2; i++) { let hasH = false; trs.forEach(tr => { if(tr.children[i] && tr.children[i].textContent.trim() === 'H') hasH = true; }); if(hasH) colsToShow.push(i); }
     colsToShow.push(totalCols-2, totalCols-1); 
     Array.from(ths).forEach((th, i) => { if(!colsToShow.includes(i)) th.remove(); });
     trs.forEach(tr => { Array.from(tr.children).forEach((td, i) => { if(!colsToShow.includes(i)) td.remove(); }); });
-    document.getElementById('printArea').innerHTML = `<h2>REKAP KEHADIRAN ATLET</h2>` + clone.outerHTML;
-    window.print();
+    document.getElementById('printArea').innerHTML = `<h2>REKAP KEHADIRAN ATLET</h2>` + clone.outerHTML; window.print();
 }
 
 // --- PRESENSI PELATIH ---
@@ -970,7 +906,8 @@ function toggleModePelatih() { isEditPelatih = !isEditPelatih; document.getEleme
 async function loadPresensiPelatih() {
     const bln = document.getElementById('pelatihBulan').value; if(!bln) return;
     showLoading();
-    const { data } = await sb.from('presensi_pelatih').select('*').like('tgl', `${bln}%`);
+    const startDate = `${bln}-01`; const endDate = `${bln}-31`;
+    const { data } = await sb.from('presensi_pelatih').select('*').gte('tgl', startDate).lte('tgl', endDate);
     hideLoading(); 
     
     const [y, m] = bln.split('-').map(Number); const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => i + 1);
@@ -978,21 +915,13 @@ async function loadPresensiPelatih() {
     days.forEach(d => html += `<th>${d}</th>`); html += `</tr></thead><tbody>`;
     
     DB.pelatih.forEach(p => {
-        let hadirCount = 0; 
-        const rowId = p.nama.replace(/\s+/g, '-'); 
-        let rowHtml = `<tr id="row-pelatih-${rowId}"><td>${esc(p.nama)}</td>`;
-        
+        let hadirCount = 0; const rowId = p.nama.replace(/\s+/g, '-'); let rowHtml = `<tr id="row-pelatih-${rowId}"><td>${esc(p.nama)}</td>`;
         days.forEach(d => { const tgl = `${bln}-${String(d).padStart(2,'0')}`; const rec = (data||[]).find(x=>x.tgl===tgl && x.nama_pelatih===p.nama); if(rec && rec.status==='H') hadirCount++; });
         rowHtml += `<td style="font-weight:bold;" id="hadir-pelatih-${rowId}">${hadirCount}</td>`;
-        
         days.forEach(d => {
-            const tgl = `${bln}-${String(d).padStart(2,'0')}`; const rec = (data||[]).find(x=>x.tgl===tgl && x.nama_pelatih===p.nama); const st = rec ? rec.status : '';
-            const cls = st ? st.toLowerCase() : '';
-            if (isEditPelatih) {
-                rowHtml += `<td id="cell-pelatih-${rowId}-${tgl}" class="cell-click ${cls}" onclick="cyclePresensiPelatih('${tgl}','${esc(p.nama)}','${st}', '${rowId}')">${st}</td>`;
-            } else {
-                rowHtml += `<td class="${cls}">${st}</td>`;
-            }
+            const tgl = `${bln}-${String(d).padStart(2,'0')}`; const rec = (data||[]).find(x=>x.tgl===tgl && x.nama_pelatih===p.nama); const st = rec ? rec.status : ''; const cls = st ? st.toLowerCase() : '';
+            if (isEditPelatih) { rowHtml += `<td id="cell-pelatih-${rowId}-${tgl}" class="cell-click ${cls}" onclick="cyclePresensiPelatih('${tgl}','${esc(p.nama)}','${st}', '${rowId}')">${st}</td>`; } 
+            else { rowHtml += `<td class="${cls}">${st}</td>`; }
         });
         rowHtml += `</tr>`; html += rowHtml;
     });
@@ -1000,64 +929,36 @@ async function loadPresensiPelatih() {
 }
 async function cyclePresensiPelatih(tgl, nama, currStatus, rowId) {
     if (!isEditPelatih) return;
-    const order = ['', 'H', 'I', 'S', 'A'];
-    const nextStatus = order[(order.indexOf(currStatus) + 1) % order.length];
-    
+    const order = ['', 'H', 'I', 'S', 'A']; const nextStatus = order[(order.indexOf(currStatus) + 1) % order.length];
     try {
-        if (nextStatus) {
-            const { error } = await sb.from('presensi_pelatih').upsert({ tgl, nama_pelatih: nama, status: nextStatus }, { onConflict: 'tgl,nama_pelatih' });
-            if(error) throw error;
-        } else {
-            const { error } = await sb.from('presensi_pelatih').delete().eq('tgl', tgl).eq('nama_pelatih', nama);
-            if(error) throw error;
-        }
+        if (nextStatus) { const { error } = await sb.from('presensi_pelatih').upsert({ tgl, nama_pelatih: nama, status: nextStatus }, { onConflict: 'tgl,nama_pelatih' }); if(error) throw error; } 
+        else { const { error } = await sb.from('presensi_pelatih').delete().eq('tgl', tgl).eq('nama_pelatih', nama); if(error) throw error; }
         
         const cell = document.getElementById(`cell-pelatih-${rowId}-${tgl}`);
-        if(cell) {
-            cell.className = `cell-click ${nextStatus.toLowerCase()}`;
-            cell.textContent = nextStatus;
-            cell.setAttribute('onclick', `cyclePresensiPelatih('${tgl}','${esc(nama)}','${nextStatus}', '${rowId}')`);
-        }
-        
-        const row = document.getElementById(`row-pelatih-${rowId}`);
-        let totalH = 0;
+        if(cell) { cell.className = `cell-click ${nextStatus.toLowerCase()}`; cell.textContent = nextStatus; cell.setAttribute('onclick', `cyclePresensiPelatih('${tgl}','${esc(nama)}','${nextStatus}', '${rowId}')`); }
+        const row = document.getElementById(`row-pelatih-${rowId}`); let totalH = 0;
         row.querySelectorAll('td.cell-click').forEach(td => { if(td.textContent.trim() === 'H') totalH++; });
         document.getElementById(`hadir-pelatih-${rowId}`).textContent = totalH;
         toast('Presensi Pelatih tersimpan');
-    } catch(err) {
-        alert("Gagal simpan presensi pelatih: " + err.message);
-    }
+    } catch(err) { alert("Gagal simpan presensi pelatih: " + err.message); }
 }
 
 // --- KIRIM WA ---
 function openModalWA() {
     document.getElementById('modalTitle').textContent = 'Kirim Laporan WA';
-    document.getElementById('modalBody').innerHTML = `
-        <div class="form-group"><label>Pilih Tanggal Latihan</label><input type="date" id="wa_tgl" value="${todayStr()}"></div>
-        <div class="wa-preview" id="wa_text" style="margin-top:10px; white-space:pre-wrap;"></div>
-        <button class="btn btn-wa" style="width:100%; margin-top:10px;" onclick="navigator.clipboard.writeText(document.getElementById('wa_text').innerText).then(()=>toast('Disalin!'))">📱 Copy Teks</button>`;
+    document.getElementById('modalBody').innerHTML = `<div class="form-group"><label>Pilih Tanggal Latihan</label><input type="date" id="wa_tgl" value="${todayStr()}"></div><div class="wa-preview" id="wa_text" style="margin-top:10px; white-space:pre-wrap;"></div><button class="btn btn-wa" style="width:100%; margin-top:10px;" onclick="navigator.clipboard.writeText(document.getElementById('wa_text').innerText).then(()=>toast('Disalin!'))">📱 Copy Teks</button>`;
     document.getElementById('wa_tgl').onchange = generateWAText;
     generateWAText(); document.getElementById('modalSaveBtn').style.display = 'none'; showModal();
 }
 async function generateWAText() {
     const tgl = document.getElementById('wa_tgl').value; if(!tgl) return;
     const bln = tgl.slice(0,7);
-    
-    const [presRes, rekapRes] = await Promise.all([ 
-        sb.from('presensi').select('*').eq('tgl', tgl).eq('status','H'),
-        sb.from('rekap_bulanan').select('*').eq('bulan', bln)
-    ]);
-    
-    const hadirIds = (presRes.data||[]).map(d=>d.atlet_id); 
-    const hadir = DB.atlet.filter(a => hadirIds.includes(a.id));
-    
+    const [presRes, rekapRes] = await Promise.all([ sb.from('presensi').select('*').eq('tgl', tgl).eq('status','H'), sb.from('rekap_bulanan').select('*').eq('bulan', bln) ]);
+    const hadirIds = (presRes.data||[]).map(d=>d.atlet_id); const hadir = DB.atlet.filter(a => hadirIds.includes(a.id));
     const formatTgl = new Date(tgl+'T00:00:00').toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
     const blnStr = formatBulan(bln);
-    
     let text = `*DAFTAR LATIHAN CDSC - PERIODE ${blnStr.toUpperCase()}*\n- ${formatTgl}\n- Pukul 08.00 - 09.30 WIB\n- Pertemuan Ke : \n\n`;
-    
     const groups = { 'Lanjutan / Prestasi': { icon: '📗', title: 'KELAS LANJUTAN' }, 'Pemula Berkembang': { icon: '📘', title: 'PEMULA BERKEMBANG' }, 'Pemula Awal': { icon: '📘', title: 'PEMULA AWAL' }, 'Dasar': { icon: '📙', title: 'KELAS DASAR' } };
-    
     for (const [lvl, info] of Object.entries(groups)) {
         const atletLvl = hadir.filter(a => a.level === lvl);
         if(atletLvl.length) { 
@@ -1078,52 +979,30 @@ async function generateWAText() {
 function loadFormProgres() {
     const id = document.getElementById('pilihAtletProgres').value; const a = DB.atlet.find(x => x.id === id);
     if (!a) return document.getElementById('formProgresContainer').innerHTML = 'Pilih Atlet';
-    
-    Promise.all([
-        sb.from('progres').select('*').eq('atlet_id', id),
-        sb.from('presensi').select('*').eq('atlet_id', id).eq('status','H')
-    ]).then(([progRes, presRes]) => {
-        currentProgresData = progRes.data || [];
-        currentHadirCount = presRes.data ? presRes.data.length : 0;
-        
+    Promise.all([ sb.from('progres').select('*').eq('atlet_id', id), sb.from('presensi').select('*').eq('atlet_id', id).eq('status','H') ]).then(([progRes, presRes]) => {
+        currentProgresData = progRes.data || []; currentHadirCount = presRes.data ? presRes.data.length : 0;
         let html = `<h3 style="color:#075985; margin-bottom:15px;">Checklist 21 Indikator: ${a.nama}</h3>`;
-        
         INDIKATOR_21.forEach((ind, index) => {
             const hasSubChecked = ind.subs.some(sub => currentProgresData.some(d => d.nama_item === sub));
-            const openClass = hasSubChecked ? 'active' : ''; // Buka otomatis jika ada yang dicentang
-            
+            const openClass = hasSubChecked ? 'active' : ''; 
             html += `<div class="accordion-item ${openClass}" id="acc-${index}">
                 <div class="accordion-header" onclick="document.getElementById('acc-${index}').classList.toggle('active')">
-                    <span>${ind.title}</span>
-                    <span style="font-size:12px; color:#64748b;">▼</span>
+                    <span>${ind.title}</span><span style="font-size:12px; color:#64748b;">▼</span>
                 </div>
                 <div class="accordion-body">
                     ${ind.subs.map(sub => {
                         const isChecked = currentProgresData.some(d => d.nama_item === sub) ? 'checked' : '';
-                        return `<div class="target-row ${isChecked ? 'checked' : ''}" onclick="this.classList.toggle('checked'); this.querySelector('input').checked = this.classList.contains('checked')">
-                            <input type="checkbox" class="target-check" data-main="${ind.title}" data-sub="${sub}" ${isChecked}>
-                            <label class="target-label">${sub}</label>
-                        </div>`;
+                        return `<div class="target-row ${isChecked ? 'checked' : ''}" onclick="this.classList.toggle('checked'); this.querySelector('input').checked = this.classList.contains('checked')"><input type="checkbox" class="target-check" data-main="${ind.title}" data-sub="${sub}" ${isChecked}><label class="target-label">${sub}</label></div>`;
                     }).join('')}
                 </div>
             </div>`;
         });
-        
-        document.getElementById('formProgresContainer').innerHTML = html; 
-        generatePesanHarian();
+        document.getElementById('formProgresContainer').innerHTML = html; generatePesanHarian();
     });
 }
 async function simpanProgres() {
     const id = document.getElementById('pilihAtletProgres').value; if (!id) return alert('Pilih atlet!');
-    
-    // Ambil hanya sub-poin yang dicentang
-    const checked = [...document.querySelectorAll('#formProgresContainer input:checked')].map(cb => ({ 
-        atlet_id: id, 
-        nama_item: cb.getAttribute('data-sub'), // Menyimpan nama sub-poin
-        status: 'TUNTAS', 
-        tgl: todayStr() 
-    }));
-    
+    const checked = [...document.querySelectorAll('#formProgresContainer input:checked')].map(cb => ({ atlet_id: id, nama_item: cb.getAttribute('data-sub'), status: 'TUNTAS', tgl: todayStr() }));
     const uniqueChecked = Array.from(new Set(checked.map(c => c.nama_item))).map(nama_item => checked.find(c => c.nama_item === nama_item));
     showLoading(); try { await sb.from('progres').delete().eq('atlet_id', id); if (uniqueChecked.length) await sb.from('progres').insert(uniqueChecked); toast('Progres disimpan!'); loadFormProgres(); } catch (e) { alert(e.message); } finally { hideLoading(); }
 }
@@ -1131,10 +1010,7 @@ function generatePesanHarian() {
     const id = document.getElementById('pilihAtletProgres').value; const a = DB.atlet.find(x => x.id === id);
     if (!a) { document.getElementById('waPreviewArea').innerHTML = ''; return; }
     const tglStr = todayStr(); const tglFormat = formatTanggalIndo(tglStr);
-    
-    const pertemuanKe = currentHadirCount + 1; 
-    const sisa = Math.max(0, (parseInt(a.paket) || 8) - currentHadirCount);
-    
+    const pertemuanKe = currentHadirCount + 1; const sisa = Math.max(0, (parseInt(a.paket) || 8) - currentHadirCount);
     const pesan = `🏊 *LAPORAN LATIHAN CDSC*\n\nAssalamualaikum, Ayah/Bunda 😊\n\nBerikut laporan perkembangan latihan ananda.\n\n📅 Tanggal: ${tglFormat}\n🏊 Kelas: ${a.level}\n📋 Pertemuan: Ke-${pertemuanKe}\n\n💳 *INFORMASI SESI*\nPaket: ${a.paket} Sesi\nSisa: ${sisa} sesi\n\n📌 *PENGINGAT*\nMohon bantuan Ayah/Bunda untuk mendaftarkan kehadiran ananda terlebih dahulu melalui grup WhatsApp sebelum latihan.\n\nTerima kasih atas kepercayaan Ayah/Bunda.\n\n*Best Character, Best Swimmer* 🌊`;
     document.getElementById('waPreviewArea').innerHTML = `<div class="wa-bubble">${esc(pesan)}</div>`; document.getElementById('waPreviewArea').dataset.text = pesan;
 }
@@ -1151,19 +1027,17 @@ async function loadPenagihan() {
         let filteredData = data;
         if (q) filteredData = filteredData.filter(t => { const a = DB.atlet.find(x => x.id === t.atlet_id); return a && a.nama.toLowerCase().includes(q); });
         if (fStatus) filteredData = filteredData.filter(t => t.status === fStatus);
-        let totalLunas = 0, totalBelum = 0; const { data: presData } = await sb.from('presensi').select('*').like('tgl', `${bln}%`).eq('status','H');
+        
+        let totalLunas = 0, totalBelum = 0; 
+        const startDate = `${bln}-01`; const endDate = `${bln}-31`;
+        const { data: presData } = await sb.from('presensi').select('*').gte('tgl', startDate).lte('tgl', endDate).eq('status','H');
         
         document.getElementById('tabelPenagihan').innerHTML = filteredData.map(t => {
             const a = DB.atlet.find(x => x.id === t.atlet_id);
             if (t.status === 'Lunas') totalLunas += Number(t.nominal); else totalBelum += Number(t.nominal);
             const hadir = (presData||[]).filter(p=>p.atlet_id===t.atlet_id).length; const sisa = (parseInt(a?.paket)||8) - hadir;
-            
-            // Poin 5: Tombol Status Lunas/Belum Lunas bisa diklik
             const statusBadge = `<span id="badge-${t.id}" class="badge badge-${t.status==='Lunas'?'green':'red'}" style="cursor:pointer; padding:6px 12px;" onclick="toggleStatusTagihan('${t.id}', '${t.status}')" title="Klik untuk ubah status">${t.status}</span>`;
-
-            if(isEditTagih) {
-                return `<tr><td>${t.tgl}</td><td><b>${a ? a.nama : 'Unknown'}</b></td><td><input type="number" class="edit-input" value="${t.nominal}" onchange="updateTagih('${t.id}','nominal',this.value)"></td><td>${sisa} Sesi</td><td>${statusBadge}</td><td><input type="text" class="edit-input" value="${t.keterangan || ''}" onchange="updateTagih('${t.id}','keterangan',this.value)"></td></tr>`;
-            }
+            if(isEditTagih) { return `<tr><td>${t.tgl}</td><td><b>${a ? a.nama : 'Unknown'}</b></td><td><input type="number" class="edit-input" value="${t.nominal}" onchange="updateTagih('${t.id}','nominal',this.value)"></td><td>${sisa} Sesi</td><td>${statusBadge}</td><td><input type="text" class="edit-input" value="${t.keterangan || ''}" onchange="updateTagih('${t.id}','keterangan',this.value)"></td></tr>`; }
             return `<tr><td>${t.tgl}</td><td><b>${a ? a.nama : 'Unknown'}</b></td><td>${formatRupiah(t.nominal)}</td><td>${sisa} Sesi</td><td>${statusBadge}</td><td>${t.keterangan || '-'}</td></tr>`;
         }).join('') || '<tr><td colspan="6" style="text-align:center;">Belum ada tagihan.</td></tr>';
         
@@ -1182,25 +1056,14 @@ async function buatTagihanMassal() {
         const { error } = await sb.from('tagihan').insert(rows); if (error) throw error; toast(`${rows.length} tagihan dibuat`); loadPenagihan();
     } catch (e) { alert('Gagal: ' + e.message); } finally { hideLoading(); }
 }
-
 async function toggleStatusTagihan(id, currStatus) {
     const newStatus = currStatus === 'Lunas' ? 'Belum Lunas' : 'Lunas';
     try {
-        const { error } = await sb.from('tagihan').update({ status: newStatus, tgl_bayar: newStatus === 'Lunas' ? todayStr() : null }).eq('id', id);
-        if(error) throw error;
-        
-        // Update DOM secara instan
+        const { error } = await sb.from('tagihan').update({ status: newStatus, tgl_bayar: newStatus === 'Lunas' ? todayStr() : null }).eq('id', id); if(error) throw error;
         const badge = document.getElementById(`badge-${id}`);
-        if(badge) { 
-            badge.textContent = newStatus; 
-            badge.className = `badge badge-${newStatus==='Lunas'?'green':'red'}`; 
-            badge.style.cursor = 'pointer'; badge.style.padding = '6px 12px';
-            badge.setAttribute('onclick', `toggleStatusTagihan('${id}', '${newStatus}')`); 
-        }
+        if(badge) { badge.textContent = newStatus; badge.className = `badge badge-${newStatus==='Lunas'?'green':'red'}`; badge.style.cursor = 'pointer'; badge.style.padding = '6px 12px'; badge.setAttribute('onclick', `toggleStatusTagihan('${id}', '${newStatus}')`); }
         toast('Status Berhasil Diubah');
-    } catch(err) {
-        alert("Gagal ubah status: " + err.message);
-    }
+    } catch(err) { alert("Gagal ubah status: " + err.message); }
 }
 
 /* ============================================================
@@ -1217,7 +1080,6 @@ function loadKalender() {
         html += `<div style="min-height:60px; border:1px solid #eee; padding:4px;"><b>${d}</b>${evtHtml}</div>`;
     }
     document.getElementById('calendarGrid').innerHTML = html;
-    
     const allEvents = DB.events.filter(e => e.tgl.startsWith(bln)).sort((a,b) => a.tgl.localeCompare(b.tgl));
     document.getElementById('listEvent').innerHTML = allEvents.map(e => `<li style="padding:10px 0; border-bottom:1px solid #eee;"><div style="font-size:11px; color:#0284c7; font-weight:bold;">${e.tgl}</div><div style="font-weight:bold; margin-top:2px;">${e.nama}</div><div style="font-size:10px; color:#64748b;">Tipe: ${e.tipe}</div></li>`).join('') || '<li>Tidak ada event bulan ini</li>';
 }
@@ -1239,14 +1101,13 @@ async function generateLaporan() {
     const id = document.getElementById('pilihAtletLaporan').value; const bln = document.getElementById('pilihBulanLaporan').value; const a = DB.atlet.find(x => x.id === id);
     if (!a) { document.getElementById('invoiceArea').innerHTML = '<p style="padding:40px;text-align:center;">Pilih atlet</p>'; return; }
     showLoading();
-    const [presRes, progRes, tagRes, evtRes] = await Promise.all([ sb.from('presensi').select('*').eq('atlet_id', id).like('tgl', `${bln}%`), sb.from('progres').select('*').eq('atlet_id', id), sb.from('tagihan').select('*').eq('atlet_id', id).eq('bulan', bln).maybeSingle(), sb.from('events').select('*').like('tgl', `${bln}%`) ]);
+    const startDate = `${bln}-01`; const endDate = `${bln}-31`;
+    const [presRes, progRes, tagRes, evtRes] = await Promise.all([ sb.from('presensi').select('*').eq('atlet_id', id).gte('tgl', startDate).lte('tgl', endDate), sb.from('progres').select('*').eq('atlet_id', id), sb.from('tagihan').select('*').eq('atlet_id', id).eq('bulan', bln).maybeSingle(), sb.from('events').select('*').gte('tgl', startDate).lte('tgl', endDate) ]);
     hideLoading();
     const presBln = presRes.data || []; const hadir = presBln.filter(p => p.status === 'H').length; const sisa = (parseInt(a.paket) || 8) - hadir;
     const tglHadir = presBln.filter(p => p.status === 'H').map(p => parseInt(p.tgl.slice(8, 10))).join(', ');
     const tagihan = tagRes.data ? formatRupiah(tagRes.data.nominal) : 'Belum digenerate'; const bulanTeks = formatBulan(bln);
-    
     const progHtml = (progRes.data || []).map(p => `<tr><td>${p.nama_item}</td><td style="text-align:center; font-weight:bold; color:#059669;">${p.status}</td></tr>`).join('');
-
     document.getElementById('invoiceArea').innerHTML = `
         <div class="inv-header"><div class="inv-title"><h1>PROGRES LATIHAN<br>& INVOICE</h1><p>Kolam Apya Raharja Youf 320, Cadasari Kab. Pandeglang</p></div><div class="inv-period"><h2>PERIODE LATIHAN</h2><h3>${bulanTeks}</h3><div class="inv-nomor">INV/${bln}/${a.id}</div></div></div>
         <div class="inv-profile"><table class="inv-profile-table"><tr><td>ID ATLET</td><td>${a.id}</td><td>LEVEL</td><td>${a.level}</td></tr><tr><td>NAMA</td><td><b>${a.nama}</b></td><td>KU</td><td>${a.ku || '-'}</td></tr><tr><td>ORANG TUA</td><td>${a.ortu || '-'}</td><td>PAKET</td><td>${a.paket} Sesi</td></tr></table></div>

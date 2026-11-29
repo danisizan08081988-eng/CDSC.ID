@@ -61,6 +61,9 @@
     .matrix-table .i{background:#dbeafe;color:#1e40af; cursor:pointer;}
     .matrix-table .s{background:#fef3c7;color:#92400e; cursor:pointer;}
     .matrix-table .a{background:#fee2e2;color:#991b1b; cursor:pointer;}
+    .matrix-table .non-hadir { color: #94a3b8; } /* Untuk print H saja */
+    .filter-row th { padding:4px; background:#f1f5f9; }
+    .filter-row input, .filter-row select { width:100%; padding:4px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px; }
     
     .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:200; padding:16px; }
     .modal-overlay.show { display:flex; }
@@ -110,13 +113,8 @@
 
     #loadingOverlay { position:fixed; inset:0; background:rgba(255,255,255,0.85); display:none; align-items:center; justify-content:center; z-index:99999; }
     #loadingOverlay.show { display:flex; }
-    
-    /* CSS BARU (POIN 2,5,9,10) */
-    .filter-row th { padding:4px; background:#f1f5f9; }
-    .filter-row input, .filter-row select { width:100%; padding:4px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px; }
-    .edit-input { width:100%; padding:4px; border:1px solid #0284c7; border-radius:4px; font-size:11px; }
+
     #printArea { display: none; }
-    
     @media print {
         body * { visibility: hidden; }
         #printArea, #printArea * { visibility: visible; }
@@ -172,7 +170,6 @@
         <button class="sheet-tab" data-tab="pendaftaran" onclick="switchTab('pendaftaran', this)">📝 PENDAFTARAN</button>
         <button class="sheet-tab" data-tab="atlet" onclick="switchTab('atlet', this)">👶 DATA ATLET</button>
         <button class="sheet-tab" data-tab="presensi" onclick="switchTab('presensi', this)">📅 PRESENSI ATLET</button>
-        <!-- POIN 1: Tambah Tab Pelatih -->
         <button class="sheet-tab" data-tab="presensi_pelatih" onclick="switchTab('presensi_pelatih', this)">👨‍🏫 PRESENSI PELATIH</button>
         <button class="sheet-tab" data-tab="progres" onclick="switchTab('progres', this)">📝 PROGRES & HARIAN</button>
         <button class="sheet-tab" data-tab="penagihan" onclick="switchTab('penagihan', this)">💳 PENAGIHAN</button>
@@ -209,7 +206,8 @@
                 <div class="form-group"><label>Nama Lengkap *</label><input id="reg_nama" placeholder="Sesuai Akta"></div>
                 <div class="form-group"><label>Nama Panggilan</label><input id="reg_panggilan"></div>
                 <div class="form-group"><label>Tempat Lahir</label><input id="reg_tempat_lahir"></div>
-                <div class="form-group"><label>Tanggal Lahir *</label><input type="date" id="reg_tgl_lahir"></div>
+                <div class="form-group"><label>Tanggal Lahir *</label><input type="date" id="reg_tgl_lahir" onchange="document.getElementById('reg_ku').value=hitungKU(this.value)"></div>
+                <div class="form-group"><label>KU / Group (Otomatis)</label><input id="reg_ku" readonly style="background:#eee;"></div>
                 <div class="form-group"><label>Jenis Kelamin</label><select id="reg_jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
                 <div class="form-group"><label>Level / Kelas</label>
                     <select id="reg_level"><option value="Dasar">Dasar</option><option value="Pemula Awal">Pemula Awal</option><option value="Pemula Berkembang">Pemula Berkembang</option><option value="Lanjutan / Prestasi">Lanjutan / Prestasi</option></select>
@@ -233,7 +231,7 @@
         </div>
     </div>
 
-    <!-- VIEW: DATA ATLET (POIN 2,3,4,5,6) -->
+    <!-- VIEW: DATA ATLET -->
     <div class="view" id="view-atlet">
         <div class="toolbar no-print">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -281,22 +279,15 @@
             </table>
         </div>
     </div>
-    <!-- VIEW: PRESENSI ATLET (POIN 7,8,9,10,11) -->
+
+    <!-- VIEW: PRESENSI ATLET -->
     <div class="view" id="view-presensi">
         <div class="toolbar no-print">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <input type="month" class="form-control" id="rekapBulan" onchange="loadRekapPresensi()">
-                <select class="form-control" id="filterKelasPresensi" onchange="loadRekapPresensi()">
-                    <option value="">Semua Kelas</option>
-                    <option value="Dasar">Dasar</option>
-                    <option value="Pemula Awal">Pemula Awal</option>
-                    <option value="Pemula Berkembang">Pemula Berkembang</option>
-                    <option value="Lanjutan / Prestasi">Lanjutan / Prestasi</option>
-                </select>
                 <button class="btn btn-outline admin-only" onclick="toggleModePresensi()" id="btnModePresensi">✏️ Mode: Edit</button>
             </div>
             <div style="display:flex; gap:8px;">
-                <!-- Tombol Kirim Laporan WA -->
                 <button class="btn btn-wa" onclick="openModalWA()">📱 Kirim Laporan</button>
                 <button class="btn btn-primary" onclick="printPresensi()">🖨️ Print (H Saja)</button>
             </div>
@@ -304,13 +295,16 @@
         <div class="container" style="overflow-x:auto;" id="matrixContainer"></div>
     </div>
 
-    <!-- VIEW: PRESENSI PELATIH (POIN 1) -->
+    <!-- VIEW: PRESENSI PELATIH -->
     <div class="view" id="view-presensi_pelatih">
         <div class="toolbar no-print">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <input type="month" class="form-control" id="pelatihBulan" onchange="loadPresensiPelatih()">
-                <input type="text" class="form-control" id="inputNamaPelatih" placeholder="Ketik Nama Pelatih Baru..." style="width:200px;">
-                <button class="btn btn-success" onclick="tambahPelatih()">➕ Tambah</button>
+                <button class="btn btn-outline admin-only" id="btnModePelatih" onclick="toggleModePelatih()">✏️ Mode: Edit</button>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <input type="text" class="form-control" id="inputNamaPelatih" placeholder="Nama Pelatih Baru..." style="width:200px;">
+                <button class="btn btn-success admin-only" onclick="tambahPelatih()">➕ Tambah</button>
             </div>
         </div>
         <div class="container" style="overflow-x:auto;" id="matrixPelatihContainer"></div>
@@ -334,7 +328,7 @@
         </div>
     </div>
 
-    <!-- VIEW: PENAGIHAN (POIN 13) -->
+    <!-- VIEW: PENAGIHAN -->
     <div class="view" id="view-penagihan">
         <div class="toolbar">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -345,21 +339,14 @@
                     <option value="Lunas">Lunas</option>
                     <option value="Belum Lunas">Belum Lunas</option>
                 </select>
-                <!-- Tombol Toggle Mode -->
                 <button class="btn btn-outline admin-only" id="btnModeTagih" onclick="toggleModeTagih()">✏️ Mode: Lihat</button>
             </div>
             <button class="btn btn-success admin-only" onclick="buatTagihanMassal()">➕ Generate Tagihan</button>
         </div>
         <div class="dash-grid" style="grid-template-columns: repeat(3, 1fr);">
-            <div class="dash-card" style="border-left-color:#059669; padding:15px;">
-                <h3>Total Lunas</h3><div class="value" id="tagihLunas" style="font-size:20px;">Rp 0</div>
-            </div>
-            <div class="dash-card" style="border-left-color:#dc2626; padding:15px;">
-                <h3>Total Belum Lunas</h3><div class="value" id="tagihBelum" style="font-size:20px;">Rp 0</div>
-            </div>
-            <div class="dash-card" style="border-left-color:#0284c7; padding:15px;">
-                <h3>Total Keseluruhan</h3><div class="value" id="tagihTotal" style="font-size:20px;">Rp 0</div>
-            </div>
+            <div class="dash-card" style="border-left-color:#059669; padding:15px;"><h3>Total Lunas</h3><div class="value" id="tagihLunas" style="font-size:20px;">Rp 0</div></div>
+            <div class="dash-card" style="border-left-color:#dc2626; padding:15px;"><h3>Total Belum Lunas</h3><div class="value" id="tagihBelum" style="font-size:20px;">Rp 0</div></div>
+            <div class="dash-card" style="border-left-color:#0284c7; padding:15px;"><h3>Total Keseluruhan</h3><div class="value" id="tagihTotal" style="font-size:20px;">Rp 0</div></div>
         </div>
         <div class="container" style="overflow-x:auto;">
             <table>
@@ -415,17 +402,12 @@
         </div>
     </div>
     <div class="toast" id="toast"></div>
-    <!-- Area Print Tersembunyi -->
     <div id="printArea"></div>
 </div>
 
 <script>
-/* ============================================================
-   INIT & SUPABASE
-   ============================================================ */
 const SUPABASE_URL = 'https://zvpimfdoivfltoqcfxdd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_DLEisB389nfStXqPnpi70Q_dDhHvZmK';
-
 let sb; 
 try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e) { console.error(e); }
 
@@ -433,8 +415,9 @@ let DB = { atlet: [], masterKurikulum: [], events: [] };
 let currentUserRole = 'guest';
 let currentSession = null;
 let isEditPresensi = false;
-let isEditAtlet = false; // Poin 3
-let isEditTagih = false; // Poin 13
+let isEditPelatih = false;
+let isEditAtlet = false;
+let isEditTagih = false;
 let currentAtletId = null;
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -447,19 +430,26 @@ function formatTanggalIndo(tglStr) { if (!tglStr) return '-'; return new Date(tg
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 function thisMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
 
-// Poin 6: Hitung KU otomatis pakai tahun lahir
+// PERBAIKAN POIN 1: Rumus KU Otomatis
 function hitungKU(tglLahir) {
-    if (!tglLahir) return 'KU VI+';
-    const tahunLahir = new Date(tglLahir).getFullYear();
-    const umur = new Date().getFullYear() - tahunLahir;
-    if (umur <= 10) return 'KU V';
-    if (umur <= 12) return 'KU IV';
-    if (umur <= 14) return 'KU III';
-    if (umur <= 16) return 'KU II';
-    if (umur <= 18) return 'KU I';
+    if (!tglLahir) return '-';
+    const birthDate = new Date(tglLahir);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const m = today.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+    }
+    
+    if (age <= 5) return 'KU VI+';
+    if (age <= 7) return 'KU VI';
+    if (age <= 9) return 'KU V';
+    if (age <= 11) return 'KU IV';
+    if (age <= 13) return 'KU III';
+    if (age <= 15) return 'KU II';
+    if (age <= 18) return 'KU I';
     return 'KU VI+';
 }
-
 /* ============================================================
    AUTHENTICATION
    ============================================================ */
@@ -638,7 +628,7 @@ function switchTab(tabId) {
     if (tabId === 'dashboard') loadDashboard();
     if (tabId === 'atlet') loadAtlet();
     if (tabId === 'presensi') loadRekapPresensi();
-    if (tabId === 'presensi_pelatih') loadPresensiPelatih(); // Poin 1
+    if (tabId === 'presensi_pelatih') loadPresensiPelatih();
     if (tabId === 'progres') loadFormProgres();
     if (tabId === 'penagihan') loadPenagihan();
     if (tabId === 'kalender') loadKalender();
@@ -669,7 +659,7 @@ async function loadDashboard() {
 }
 
 /* ============================================================
-   2. PENDAFTARAN
+   2. PENDAFTARAN & DATA ATLET
    ============================================================ */
 function previewUpload(e) {
     const file = e.target.files[0];
@@ -721,9 +711,6 @@ async function submitPendaftaran() {
     } catch (e) { alert('Gagal daftar: ' + e.message); } finally { hideLoading(); }
 }
 
-/* ============================================================
-   3. DATA ATLET (POIN 2,3,4,5,6)
-   ============================================================ */
 function toggleModeAtlet() { 
     isEditAtlet = !isEditAtlet; 
     document.getElementById('btnModeAtlet').textContent = isEditAtlet ? '💾 Mode: Edit' : '✏️ Mode: Lihat'; 
@@ -809,7 +796,6 @@ function prosesImport(e) {
 function printAtlet() {
     const clone = document.getElementById('tabelAtlet').cloneNode(true);
     clone.querySelectorAll('.filter-row, .admin-only').forEach(el => el.remove());
-    // Hapus elemen yang secara visual di-hidden lewat checkbox
     clone.querySelectorAll('th, td').forEach((el, idx) => {
         const original = document.querySelector(`#tabelAtlet th:nth-child(${idx+1})`);
         if(original && original.style.display === 'none') el.remove();
@@ -834,7 +820,8 @@ function openModalAtlet(id) {
             <div class="form-group"><label>Panggilan</label><input id="m_panggilan" value="${esc(a.panggilan)}"></div>
             <div class="form-group"><label>Status</label><select id="m_status"><option value="Aktif" ${a.status==='Aktif'?'selected':''}>Aktif</option><option value="Off" ${a.status==='Off'?'selected':''}>Off</option></select></div>
             <div class="form-group"><label>Jenis Kelamin</label><select id="m_jk"><option value="L" ${a.jk==='L'?'selected':''}>Laki-laki</option><option value="P" ${a.jk==='P'?'selected':''}>Perempuan</option></select></div>
-            <div class="form-group"><label>Tgl Lahir</label><input type="date" id="m_tgl" value="${esc(a.tgl_lahir || '')}"></div>
+            <div class="form-group"><label>Tgl Lahir</label><input type="date" id="m_tgl" value="${esc(a.tgl_lahir || '')}" onchange="document.getElementById('m_ku').value=hitungKU(this.value)"></div>
+            <div class="form-group"><label>KU (Otomatis)</label><input id="m_ku" value="${a.ku||''}" readonly style="background:#eee;"></div>
             <div class="form-group"><label>Tempat Lahir</label><input id="m_tempat_lahir" value="${esc(a.tempat_lahir || '')}"></div>
             <div class="form-group"><label>Level</label><select id="m_level">
                 <option value="Dasar" ${a.level==='Dasar'?'selected':''}>Dasar</option>
@@ -909,17 +896,16 @@ async function hapusAtlet(id) {
 }
 
 /* ============================================================
-   4. PRESENSI ATLET (POIN 7,8,9,10,11)
+   3. PRESENSI ATLET (POIN 2 & 3)
    ============================================================ */
 function toggleModePresensi() {
     isEditPresensi = !isEditPresensi;
-    document.getElementById('btnModePresensi').textContent = isEditPresensi ? 'Mode: Lihat' : 'Mode: Edit';
+    document.getElementById('btnModePresensi').textContent = isEditPresensi ? '💾 Mode: Edit' : '✏️ Mode: Lihat';
     loadRekapPresensi();
 }
 
 async function loadRekapPresensi() {
     const bln = document.getElementById('rekapBulan').value;
-    const fKelas = document.getElementById('filterKelasPresensi').value;
     showLoading();
     
     const [presRes, rekapRes] = await Promise.all([
@@ -944,8 +930,6 @@ async function loadRekapPresensi() {
         });
         return { atlet: a, rk, hadir, mapP };
     });
-
-    if(fKelas) data = data.filter(d => d.atlet.level === fKelas);
 
     let html = `<table class="matrix-table" id="tabelPresensi"><thead><tr>
         <th>Nama Atlet</th><th>L/P</th><th>KU</th><th>Kelas</th><th>Paket</th><th>Sisa Lalu</th><th>Status</th>`;
@@ -1034,6 +1018,7 @@ async function generateWAText() {
     const formatTgl = new Date(tgl+'T00:00:00').toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
     const blnStr = formatBulan(tgl.slice(0,7));
     
+    // POIN 3: Tanggal WA
     let text = `*DAFTAR LATIHAN CDSC - PERIODE ${blnStr.toUpperCase()}*\n- ${formatTgl}\n- Pukul 08.00 - 09.30 WIB\n- Pertemuan Ke : \n\n`;
     
     const groups = {
@@ -1055,56 +1040,85 @@ async function generateWAText() {
 }
 
 /* ============================================================
-   5. PRESENSI PELATIH (POIN 1)
+   4. PRESENSI PELATIH (POIN 4)
    ============================================================ */
+function toggleModePelatih() {
+    isEditPelatih = !isEditPelatih;
+    document.getElementById('btnModePelatih').textContent = isEditPelatih ? '💾 Mode: Edit' : '✏️ Mode: Lihat';
+    loadPresensiPelatih();
+}
+
 async function loadPresensiPelatih() {
     const bln = document.getElementById('pelatihBulan').value; 
     if(!bln) return;
     showLoading();
     const { data } = await sb.from('presensi_pelatih').select('*').like('tgl', `${bln}%`);
     hideLoading(); 
+    
+    // Kumpulkan nama pelatih unik
     const uniquePelatih = [...new Set((data||[]).map(d=>d.nama_pelatih))];
     const [y, m] = bln.split('-').map(Number); 
     const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => i + 1);
     
-    let html = `<table class="matrix-table"><thead><tr><th>Tanggal</th>`;
-    uniquePelatih.forEach(p => html += `<th>${esc(p)}</th>`); 
-    html += `<th>Total Hadir</th></tr></thead><tbody>`;
+    // Format SAMA PERSIS dengan presensi atlet (baris = pelatih, kolom = hari)
+    let html = `<table class="matrix-table"><thead><tr>
+        <th>Nama Pelatih</th><th>Total Hadir</th>`;
+    days.forEach(d => html += `<th>${d}</th>`);
+    html += `</tr></thead><tbody>`;
     
-    days.forEach(d => {
-        const tgl = `${bln}-${String(d).padStart(2,'0')}`;
+    uniquePelatih.forEach(p => {
         let hadirCount = 0;
-        html += `<tr><td>${d}</td>`;
-        uniquePelatih.forEach(p => {
+        let rowHtml = `<tr><td>${esc(p)}</td>`;
+        
+        // Hitung total hadir dulu
+        days.forEach(d => {
+            const tgl = `${bln}-${String(d).padStart(2,'0')}`;
             const rec = (data||[]).find(x=>x.tgl===tgl && x.nama_pelatih===p);
             if(rec && rec.status==='H') hadirCount++;
-            html += `<td class="${rec?'h':''}" style="cursor:pointer;" onclick="togglePelatih('${tgl}','${esc(p)}')">${rec?rec.status:''}</td>`;
         });
-        html += `<td><b>${hadirCount}</b></td></tr>`;
+        rowHtml += `<td style="font-weight:bold;">${hadirCount}</td>`;
+
+        days.forEach(d => {
+            const tgl = `${bln}-${String(d).padStart(2,'0')}`;
+            const rec = (data||[]).find(x=>x.tgl===tgl && x.nama_pelatih===p);
+            const st = rec ? rec.status : '';
+            const cls = st ? st.toLowerCase() : '';
+            const click = isEditPelatih ? `onclick="cyclePresensiPelatih('${tgl}','${esc(p)}')" style="cursor:pointer;"` : '';
+            rowHtml += `<td class="${cls}" ${click}>${st}</td>`;
+        });
+        
+        rowHtml += `</tr>`;
+        html += rowHtml;
     });
     document.getElementById('matrixPelatihContainer').innerHTML = html + `</tbody></table>`;
+}
+
+async function cyclePresensiPelatih(tgl, nama) {
+    if (!isEditPelatih) return;
+    const order = ['', 'H', 'I', 'S', 'A'];
+    const { data } = await sb.from('presensi_pelatih').select('status').eq('tgl',tgl).eq('nama_pelatih',nama).maybeSingle();
+    const curr = data ? data.status : '';
+    const next = order[(order.indexOf(curr) + 1) % order.length];
+    
+    if (next) {
+        await sb.from('presensi_pelatih').upsert({ tgl, nama_pelatih: nama, status: next }, { onConflict: 'tgl,nama_pelatih' });
+    } else {
+        await sb.from('presensi_pelatih').delete().eq('tgl', tgl).eq('nama_pelatih', nama);
+    }
+    loadPresensiPelatih();
 }
 
 async function tambahPelatih() {
     const nama = document.getElementById('inputNamaPelatih').value.trim(); 
     if(!nama) return;
+    // Insert dummy untuk hari ini agar nama pelatih muncul di tabel
     await sb.from('presensi_pelatih').insert({ tgl: todayStr(), nama_pelatih: nama, status: 'H' }); 
     document.getElementById('inputNamaPelatih').value = ''; 
     loadPresensiPelatih(); toast('Pelatih ditambah');
 }
 
-async function togglePelatih(tgl, nama) {
-    const { data } = await sb.from('presensi_pelatih').select('*').eq('tgl',tgl).eq('nama_pelatih',nama).maybeSingle();
-    if(data) { 
-        if(data.status==='H') await sb.from('presensi_pelatih').update({status:'A'}).eq('id',data.id); 
-        else await sb.from('presensi_pelatih').delete().eq('id',data.id); 
-    }
-    else await sb.from('presensi_pelatih').insert({ tgl, nama_pelatih: nama, status: 'H' });
-    loadPresensiPelatih();
-}
-
 /* ============================================================
-   6. PROGRES & HARIAN (POIN 12)
+   5. PROGRES & HARIAN (POIN 5 - FIX DOUBLE)
    ============================================================ */
 function loadFormProgres() {
     const id = document.getElementById('pilihAtletProgres').value; const a = DB.atlet.find(x => x.id === id);
@@ -1114,9 +1128,13 @@ function loadFormProgres() {
         currentProgresData = data || [];
         let html = `<h3 style="color:#075985; margin-bottom:15px;">Checklist Keterampilan: ${a.nama}</h3>`;
         DB.masterKurikulum.forEach(g => {
+            // HAPUS GRUP A, B, C, D (Poin 5)
+            const grupUpper = g.grup.toUpperCase();
+            if (grupUpper.startsWith('A.') || grupUpper.startsWith('B.') || grupUpper.startsWith('C.') || grupUpper.startsWith('D.')) return;
+
             html += `<h4 style="margin-top:15px; color:#334155;">${g.grup}</h4>`;
             
-            // Poin 12 Fix Double
+            // Filter unik jika ada nama item yang sama persis di grup yang sama
             const uniqueItems = [...new Set(g.items.map(i => i.nama))];
             
             uniqueItems.forEach(nama => {
@@ -1169,7 +1187,7 @@ function generatePesanHarian() {
 }
 
 /* ============================================================
-   7. PENAGIHAN (POIN 13)
+   6. PENAGIHAN (POIN 6)
    ============================================================ */
 function toggleModeTagih() { 
     isEditTagih = !isEditTagih; 
@@ -1238,11 +1256,6 @@ async function updateTagih(id, field, val) {
     toast('Tersimpan'); 
 }
 
-async function updateKeteranganTagihan(id, val) {
-    await sb.from('tagihan').update({ keterangan: val }).eq('id', id);
-    toast('Keterangan disimpan');
-}
-
 async function buatTagihanMassal() {
     const bln = document.getElementById('tagihBulan').value;
     if (!confirm(`Generate tagihan untuk SEMUA atlet aktif bulan ${formatBulan(bln)}?`)) return;
@@ -1275,7 +1288,7 @@ async function toggleStatusTagihan(id, currStatus) {
 }
 
 /* ============================================================
-   8. KALENDER (POIN 14)
+   7. KALENDER EVENT
    ============================================================ */
 function loadKalender() {
     const bln = document.getElementById('kalenderBulan').value;
@@ -1328,7 +1341,7 @@ function openModalEvent() {
 }
 
 /* ============================================================
-   9. INVOICE & RAPORT (TETAP SEPERTI ASLINYA)
+   8. INVOICE & RAPORT
    ============================================================ */
 async function generateLaporan() {
     const id = document.getElementById('pilihAtletLaporan').value;

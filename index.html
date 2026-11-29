@@ -11,6 +11,19 @@
     * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, sans-serif; }
     body { background:#f0f9ff; font-size:13px; color:#0f172a; min-height:100vh; padding-bottom:30px; }
 
+    /* CSS UNTUK MODE HP */
+    body.mobile-mode .container { margin:8px; padding:10px; }
+    body.mobile-mode .toolbar { flex-direction:column; align-items:stretch; }
+    body.mobile-mode .toolbar > div { flex-wrap:wrap; }
+    body.mobile-mode .dash-grid { grid-template-columns:1fr !important; }
+    body.mobile-mode .form-header h1 { font-size:14px; margin-left:10px; }
+    body.mobile-mode .user-info { padding:5px 10px; font-size:10px; }
+    body.mobile-mode .sheet-tab { padding:10px; font-size:11px; }
+    body.mobile-mode table { display:block; overflow-x:auto; white-space:nowrap; }
+    body.mobile-mode .inv-profile { flex-direction:column; }
+    body.mobile-mode .a4-paper { width:100%; min-height:auto; padding:10px; }
+    body.mobile-mode .form-group input, body.mobile-mode .form-group select { width:100%; }
+
     .auth-wrapper { position:fixed; inset:0; background:#e2e8f0; display:flex; align-items:center; justify-content:center; z-index:9999; padding:20px; }
     .auth-card { background:#fff; padding:30px; border-radius:12px; width:100%; max-width:400px; box-shadow:0 10px 25px rgba(0,0,0,.1); }
     .auth-tabs { display:flex; background:#f1f5f9; border-radius:8px; padding:4px; margin-bottom:25px; }
@@ -26,7 +39,7 @@
     #appContent { display:none; }
     .form-header { background:linear-gradient(135deg,#075985 0%,#0284c7 100%); color:#fff; padding:16px; display:flex; justify-content:space-between; align-items:center; }
     .form-header h1 { font-size:18px; font-weight:900; flex:1; margin-left:20px; }
-    .user-info { font-size:12px; background:rgba(255,255,255,.2); padding:8px 16px; border-radius:20px; cursor:pointer; font-weight:bold; }
+    .user-info { font-size:12px; background:rgba(255,255,255,.2); padding:8px 16px; border-radius:20px; cursor:pointer; font-weight:bold; display:flex; gap:10px;}
     .sheet-tabs { background:#fff; display:flex; border-bottom:2px solid #e2e8f0; position:sticky; top:0; z-index:50; overflow-x:auto; }
     .sheet-tab { padding:14px 20px; border:none; background:transparent; font-size:13px; font-weight:800; color:#64748b; cursor:pointer; white-space:nowrap; border-bottom:3px solid transparent; }
     .sheet-tab.active { color:#075985; border-bottom-color:#0284c7; background:#f0f9ff; }
@@ -171,7 +184,10 @@
 
     <div class="form-header no-print">
         <h1>CDSC MANAGEMENT SYSTEM</h1>
-        <div class="user-info" id="userBtn" onclick="handleLogout()">🚪 LOGOUT</div>
+        <div style="display:flex; gap:10px;">
+            <div class="user-info" onclick="toggleViewMode()" id="btnViewMode" style="background:#f59e0b;">📱 Mode HP</div>
+            <div class="user-info" id="userBtn" onclick="handleLogout()">🚪 LOGOUT</div>
+        </div>
     </div>
 
     <div class="sheet-tabs no-print" id="mainTabs">
@@ -334,7 +350,10 @@
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <input type="month" class="form-control" id="rekapBulan" onchange="loadRekapPresensi()">
                     <button class="btn btn-outline coach-admin-only" onclick="toggleModePresensi()" id="btnModePresensi">✏️ Mode: Edit</button>
+                    <button class="btn btn-danger admin-only" onclick="resetSisaLaluGlobal()">🚨 Reset Sisa Lalu (0)</button>
                     <button class="btn btn-warning admin-only" onclick="resetSisaLalu()">🔄 Sinkron Sisa Lalu</button>
+                    <!-- TOMBOL BARU UNTUK HAPUS KEHADIRAN -->
+                    <button class="btn btn-danger admin-only" onclick="hapusKehadiranBulan()" style="background:#991b1b;">🗑️ Hapus Kehadiran Bulan Ini</button>
                 </div>
                 <div style="display:flex; gap:8px;">
                     <button class="btn btn-wa coach-admin-only" onclick="openModalWA()">📱 Kirim Laporan</button>
@@ -483,6 +502,7 @@ let isEditTagih = false;
 let currentProgresData = [];
 let currentHadirCount = 0;
 let currentLastLaporan = null;
+let isMobileView = false;
 
 const INDIKATOR_21 = [
     { id: 1, title: "1. KESELAMATAN DAN PENGUASAAN AIR", subs: ["a. Berani masuk kolam", "b. Mengapung telungkup", "c. Mengapung telentang"] },
@@ -521,6 +541,12 @@ function formatTanggalIndo(tglStr) { if (!tglStr) return '-'; return new Date(tg
 function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function thisMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
 function normalizeWa(wa) { let s = String(wa || '').replace(/\D/g, ''); if (s.startsWith('0')) s = '62' + s.slice(1); return s; }
+
+function toggleViewMode() {
+    isMobileView = !isMobileView;
+    document.body.classList.toggle('mobile-mode', isMobileView);
+    document.getElementById('btnViewMode').textContent = isMobileView ? '💻 Mode Desktop' : '📱 Mode HP';
+}
 
 function hitungKU(tglLahir) {
     if (!tglLahir) return '-';
@@ -614,7 +640,7 @@ async function doLoginOrtu() {
 async function loadProfileAndStart(userId) {
     const { data: profile, error } = await sb
         .from('profiles')
-        .select('id, role, kind')
+        .select('id, role')
         .eq('id', userId)
         .maybeSingle();
     if (error) throw new Error('Gagal ambil profil: ' + error.message);
@@ -626,7 +652,7 @@ async function loadProfileAndStart(userId) {
         atletIds = (links || []).map(l => l.atlet_id);
     }
 
-    currentProfile = { id: userId, role: profile.role, kind: profile.kind, atlet_ids: atletIds };
+    currentProfile = { id: userId, role: profile.role, atlet_ids: atletIds };
     currentRole = mapRole(profile);
 
     document.getElementById('authScreen').style.display = 'none';
@@ -643,11 +669,7 @@ function mapRole(profile) {
     if (r === 'pelatih' || r === 'coach') return 'pelatih';
     if (r === 'atlet') return 'atlet';
     if (r === 'ortu' || r === 'parent') return 'ortu';
-    if (r === 'viewer') {
-        const k = profile.kind;
-        if (k === 'ortu' || k === 'parent') return 'ortu';
-        return 'atlet';
-    }
+    if (r === 'viewer') return 'atlet';
     return 'guest';
 }
 
@@ -1283,29 +1305,31 @@ async function submitPendaftaran() {
 
     showLoading();
     try {
-        // Primary: Edge Function
-        let sent = false;
-        try {
-            const { data, error } = await sb.functions.invoke('submit_pendaftaran', { body: payload });
-            if (error) throw error;
-            if (data && data.error) throw new Error(data.error);
-            sent = true;
-        } catch (edgeErr) {
-            console.warn('Edge function gagal, fallback ke direct insert:', edgeErr.message);
+        // Tambahkan ID manual untuk jaga-jaga jika tabel belum punya default gen_random_uuid
+        const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'PDM-' + Date.now();
+        
+        const { error } = await sb.from('pendaftaran_masuk').insert({ 
+            id: newId,
+            ...payload, 
+            status_review: 'menunggu',
+            created_at: new Date().toISOString()
+        });
+        
+        if (error) {
+            // Deteksi error RLS agar user tahu
+            if (error.message.includes('row-level security') || error.code === '42501') {
+                throw new Error("Akses Ditolak (RLS). Pastikan kamu sudah menjalankan SQL 'pdm_anon_insert' di Supabase agar tamu bisa mendaftar.");
+            }
+            throw error;
         }
-        if (!sent) {
-            const { error } = await sb.from('pendaftaran_masuk').insert({ ...payload, status_review: 'menunggu' });
-            if (error) throw error;
-        }
-        alert('Pendaftaran berhasil dikirim. Admin akan menghubungi via WhatsApp.');
+        
+        alert('Pendaftaran berhasil dikirim! Admin akan menghubungi via WhatsApp.');
         ['reg_nama','reg_panggilan','reg_tempat_lahir','reg_tgl_lahir','reg_ortu','reg_wa','reg_alamat','reg_sekolah','reg_penyakit'].forEach(id => {
             const el = document.getElementById(id); if (el) el.value = '';
         });
-        const fb = document.getElementById('reg_foto_base64'); if (fb) fb.value = '';
-        const prev = document.getElementById('reg_preview'); if (prev) { prev.src = ''; prev.style.display = 'none'; }
         const fku = document.getElementById('reg_ku'); if (fku) fku.value = '';
     } catch (e) {
-        alert('Gagal mengirim pendaftaran: ' + (e.message || 'Coba lagi'));
+        alert('Gagal mengirim pendaftaran: ' + e.message);
     } finally { hideLoading(); }
 }
 
@@ -1384,6 +1408,41 @@ function switchPresensiTab(tab) {
 }
 
 function toggleModePresensi() { isEditPresensi = !isEditPresensi; document.getElementById('btnModePresensi').textContent = isEditPresensi ? '💾 Mode: Edit' : '✏️ Mode: Lihat'; loadRekapPresensi(); }
+
+async function resetSisaLaluGlobal() {
+    if (currentRole !== 'super_admin') return alert('Hanya Admin');
+    const bln = document.getElementById('rekapBulan').value;
+    if (!bln) return;
+    if (!confirm(`Yakin RESET semua Sisa Lalu bulan ${formatBulan(bln)} menjadi 0?\nTindakan ini akan mengosongkan akumulasi sisa sesi bulan lalu.`)) return;
+    showLoading();
+    try {
+        const { error } = await sb.from('rekap_bulanan').update({ sisa_manual: 0 }).eq('bulan', bln);
+        if (error) throw error;
+        toast('Sisa Lalu berhasil di-reset ke 0');
+        loadRekapPresensi();
+    } catch (e) { alert(e.message); } finally { hideLoading(); }
+}
+
+// FUNGSI BARU: HAPUS KEHADIRAN BULAN INI
+async function hapusKehadiranBulan() {
+    if (currentRole !== 'super_admin') return alert('Hanya Admin');
+    const bln = document.getElementById('rekapBulan').value;
+    if (!bln) return;
+    if (!confirm(`Yakin HAPUS SEMUA DATA KEHADIRAN (H/I/S/A) di bulan ${formatBulan(bln)}?\nData presensi harian akan hilang, tetapi data atlet & sisa sesi tidak terhapus.`)) return;
+    showLoading();
+    try {
+        const [y, m] = bln.split('-').map(Number);
+        const daysInMonth = new Date(y, m, 0).getDate();
+        const startDate = `${bln}-01`;
+        const endDate = `${bln}-${String(daysInMonth).padStart(2,'0')}`;
+        
+        const { error } = await sb.from('presensi').delete().gte('tgl', startDate).lte('tgl', endDate);
+        if (error) throw error;
+        
+        toast('Kehadiran bulan ini berhasil dihapus');
+        loadRekapPresensi();
+    } catch (e) { alert('Gagal hapus kehadiran: ' + e.message); } finally { hideLoading(); }
+}
 
 async function resetSisaLalu() {
     if (currentRole !== 'super_admin') return;
@@ -1486,7 +1545,12 @@ async function loadRekapPresensi() {
         });
 
         let html = `<table class="matrix-table" id="tabelPresensi"><thead><tr><th>Nama Atlet</th><th>L/P</th><th>KU</th><th>Kelas</th><th>Paket</th><th>Sisa Lalu</th><th>Status</th>`;
-        days.forEach(d => html += `<th>${d}</th>`);
+        
+        // TANGGAL BISA DIKLIK UNTUK INPUT MASSAL
+        days.forEach(d => {
+            const tglStr = `${bln}-${String(d).padStart(2,'0')}`;
+            html += `<th style="cursor:pointer; color:#0284c7; text-decoration:underline;" onclick="openModalPresensi('${tglStr}')" title="Klik untuk input kehadiran">${d}</th>`;
+        });
         html += `<th>Hadir</th><th>Sisa Sesi</th></tr></thead><tbody>`;
 
         data.forEach(row => {
@@ -1519,6 +1583,54 @@ async function loadRekapPresensi() {
     } catch (e) {
         document.getElementById('matrixContainer').innerHTML = `<div style="padding:20px; color:#dc2626;">${esc(e.message)}</div>`;
     } finally { hideLoading(); }
+}
+
+// FUNGSI POPUP INPUT PRESENSI
+async function openModalPresensi(tgl) {
+    if (!['super_admin','pelatih'].includes(currentRole)) return alert('Hanya Admin/Pelatih');
+    
+    document.getElementById('modalTitle').textContent = `Kehadiran Tanggal: ${formatTanggalIndo(tgl)}`;
+    document.getElementById('modalBox').style.maxWidth = '600px';
+    
+    showLoading();
+    try {
+        const { data: presData } = await sb.from('presensi').select('atlet_id').eq('tgl', tgl).eq('status', 'H');
+        const hadirIds = (presData || []).map(p => p.atlet_id);
+
+        let listHtml = DB.atlet.filter(a => a.status === 'Aktif').map(a => {
+            const checked = hadirIds.includes(a.id) ? 'checked' : '';
+            return `<div class="target-row ${checked ? 'checked' : ''}" onclick="this.classList.toggle('checked'); this.querySelector('input').checked = this.classList.contains('checked')">
+                <input type="checkbox" class="target-check pres-check" value="${esc(a.id)}" ${checked}>
+                <label class="target-label">${esc(a.nama)} (${esc(a.level)})</label>
+            </div>`;
+        }).join('');
+
+        document.getElementById('modalBody').innerHTML = `
+            <div style="margin-bottom:10px; font-size:12px; color:#64748b;">Centang nama atlet yang <b>Hadir (H)</b> pada tanggal ini.</div>
+            <div style="max-height:400px; overflow-y:auto; padding-right:5px;">${listHtml}</div>
+        `;
+
+        document.getElementById('modalSaveBtn').style.display = 'block';
+        document.getElementById('modalSaveBtn').onclick = async () => {
+            showLoading();
+            const checkedIds = [...document.querySelectorAll('.pres-check:checked')].map(cb => cb.value);
+            try {
+                // Hapus status H di tanggal tersebut agar tidak dobel
+                await sb.from('presensi').delete().eq('tgl', tgl).eq('status', 'H');
+                
+                // Insert yang baru dicentang
+                if (checkedIds.length > 0) {
+                    const rows = checkedIds.map(id => ({ atlet_id: id, tgl: tgl, status: 'H' }));
+                    const { error } = await sb.from('presensi').insert(rows);
+                    if (error) throw error;
+                }
+                toast(`Presensi tgl ${tgl} disimpan`);
+                closeModal();
+                loadRekapPresensi();
+            } catch (e) { alert('Gagal simpan: ' + e.message); } finally { hideLoading(); }
+        };
+        showModal();
+    } catch(e) { alert(e.message); } finally { hideLoading(); }
 }
 
 async function cyclePresensi(id, tgl, currStatus, paket, sisaManual) {

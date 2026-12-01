@@ -2,28 +2,38 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>CDSC Management System v20</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
-    * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, sans-serif; }
-    body { background:#f0f9ff; font-size:13px; color:#0f172a; min-height:100vh; padding-bottom:30px; }
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background:#f0f9ff; font-size:13px; color:#0f172a; min-height:100vh; padding-bottom:30px; overflow-x:hidden; }
 
-    /* CSS UNTUK MODE HP */
-    body.mobile-mode .container { margin:8px; padding:10px; }
-    body.mobile-mode .toolbar { flex-direction:column; align-items:stretch; }
-    body.mobile-mode .toolbar > div { flex-wrap:wrap; }
-    body.mobile-mode .dash-grid { grid-template-columns:1fr !important; }
-    body.mobile-mode .form-header h1 { font-size:14px; margin-left:10px; }
-    body.mobile-mode .user-info { padding:5px 10px; font-size:10px; }
-    body.mobile-mode .sheet-tab { padding:10px; font-size:11px; }
-    body.mobile-mode table { display:block; overflow-x:auto; white-space:nowrap; }
-    body.mobile-mode .inv-profile { flex-direction:column; }
-    body.mobile-mode .a4-paper { width:100%; min-height:auto; padding:10px; }
-    body.mobile-mode .form-group input, body.mobile-mode .form-group select { width:100%; }
-
+    /* CSS KHUSUS MODE HP */
+    body.mobile-mode .container { margin:8px 0; border-radius:0; border-left:none; border-right:none; }
+    body.mobile-mode .form-header { flex-direction:column; gap:10px; padding:12px; text-align:center; }
+    body.mobile-mode .form-header h1 { font-size:15px; margin-left:0; }
+    body.mobile-mode .form-header > div { width:100%; justify-content:center; }
+    body.mobile-mode .toolbar { flex-direction:column; align-items:stretch; padding:10px; }
+    body.mobile-mode .toolbar > div { flex-wrap:wrap; justify-content:center; }
+    body.mobile-mode .dash-grid { grid-template-columns:1fr !important; gap:10px; margin:10px; }
+    body.mobile-mode .sheet-tab { padding:12px 15px; font-size:11px; }
+    body.mobile-mode .a4-paper { width:100%; min-height:auto; padding:15px; margin:0; border:none; }
+    body.mobile-mode .inv-profile { flex-direction:column; gap:10px; }
+    body.mobile-mode .form-group input, body.mobile-mode .form-group select, body.mobile-mode .form-group textarea { width:100%; font-size:16px !important; /* Biar ga auto-zoom di iOS */ }
+    
+    /* CSS Matriks Presensi Mobile Friendly */
+    .matrix-wrapper { width:100%; overflow-x:auto; -webkit-overflow-scrolling: touch; border:1px solid #cbd5e1; background:#fff; }
+    .matrix-table th, .matrix-table td { text-align:center; border:1px solid #e2e8f0; padding:8px 4px; font-size:12px; min-width:35px; }
+    .matrix-table th:first-child, .matrix-table td:first-child { text-align:left; position:sticky; left:0; background:#f8fafc; font-weight:700; z-index:2; min-width:140px; box-shadow: 2px 0 5px rgba(0,0,0,0.05); }
+    .matrix-table .h { background:#dcfce7; color:#166534; font-weight:800; }
+    .matrix-table .i { background:#dbeafe; color:#1e40af; }
+    .matrix-table .s { background:#fef3c7; color:#92400e; }
+    .matrix-table .a { background:#fee2e2; color:#991b1b; }
+    
+    /* CSS Dasar */
     .auth-wrapper { position:fixed; inset:0; background:#e2e8f0; display:flex; align-items:center; justify-content:center; z-index:9999; padding:20px; }
     .auth-card { background:#fff; padding:30px; border-radius:12px; width:100%; max-width:400px; box-shadow:0 10px 25px rgba(0,0,0,.1); }
     .auth-tabs { display:flex; background:#f1f5f9; border-radius:8px; padding:4px; margin-bottom:25px; }
@@ -40,12 +50,12 @@
     .form-header { background:linear-gradient(135deg,#075985 0%,#0284c7 100%); color:#fff; padding:16px; display:flex; justify-content:space-between; align-items:center; }
     .form-header h1 { font-size:18px; font-weight:900; flex:1; margin-left:20px; }
     .user-info { font-size:12px; background:rgba(255,255,255,.2); padding:8px 16px; border-radius:20px; cursor:pointer; font-weight:bold; display:flex; gap:10px;}
-    .sheet-tabs { background:#fff; display:flex; border-bottom:2px solid #e2e8f0; position:sticky; top:0; z-index:50; overflow-x:auto; }
-    .sheet-tab { padding:14px 20px; border:none; background:transparent; font-size:13px; font-weight:800; color:#64748b; cursor:pointer; white-space:nowrap; border-bottom:3px solid transparent; }
+    .sheet-tabs { background:#fff; display:flex; border-bottom:2px solid #e2e8f0; position:sticky; top:0; z-index:50; overflow-x:auto; white-space:nowrap; }
+    .sheet-tab { padding:14px 20px; border:none; background:transparent; font-size:13px; font-weight:800; color:#64748b; cursor:pointer; border-bottom:3px solid transparent; }
     .sheet-tab.active { color:#075985; border-bottom-color:#0284c7; background:#f0f9ff; }
     .view { display:none; } .view.active { display:block; }
     .toolbar { background:#fff; padding:12px 16px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; border-bottom:1px solid #e2e8f0; }
-    .btn { padding:8px 14px; border:none; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:.15s; }
+    .btn { padding:8px 14px; border:none; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; transition:.15s; }
     .btn-primary { background:#0284c7; color:#fff; } .btn-success { background:#059669; color:#fff; }
     .btn-warning { background:#f59e0b; color:#fff; } .btn-danger { background:#dc2626; color:#fff; }
     .btn-outline { background:#fff; color:#334155; border:1.5px solid #cbd5e1; }
@@ -60,24 +70,11 @@
     .badge-green { background:#dcfce7; color:#166534; } .badge-red { background:#fee2e2; color:#991b1b; }
     .badge-blue { background:#dbeafe; color:#1e40af; } .badge-yellow { background:#fef3c7; color:#92400e; }
 
-    .matrix-table th,.matrix-table td{text-align:center;border:1px solid #e2e8f0;padding:6px 4px;font-size:11px;}
-    .matrix-table th:first-child,.matrix-table td:first-child{text-align:left;position:sticky;left:0;background:#f8fafc;font-weight:700;z-index:2; min-width:150px;}
-    .matrix-table .h{background:#dcfce7;color:#166534;font-weight:800;}
-    .matrix-table .i{background:#dbeafe;color:#1e40af;}
-    .matrix-table .s{background:#fef3c7;color:#92400e;}
-    .matrix-table .a{background:#fee2e2;color:#991b1b;}
-    .filter-row th { padding:4px; background:#f1f5f9; }
-    .filter-row input, .filter-row select { width:100%; padding:4px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px; }
-
-    .matrix-table td.cell-click { cursor: pointer; user-select: none; transition: 0.1s; }
-    .matrix-table td.cell-click:hover { opacity: 0.7; transform: scale(1.1); }
-
     .accordion-item { border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 8px; overflow: hidden; background:#fff; }
     .accordion-header { background: #f8fafc; padding: 12px 15px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-    .accordion-header:hover { background: #f1f5f9; }
     .accordion-body { display: none; padding: 15px; border-top: 1px solid #e2e8f0; background:#fafafa; }
     .accordion-item.active .accordion-body { display: block; }
-    .accordion-item.active .accordion-header { background: #e0f2fe; color: #075985; border-bottom: 1px solid #bae6fd; }
+    .accordion-item.active .accordion-header { background: #e0f2fe; color: #075985; }
 
     .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:200; padding:16px; }
     .modal-overlay.show { display:flex; }
@@ -104,23 +101,14 @@
     .a4-paper { background: #fff; width: 210mm; min-height: 297mm; padding: 15mm; box-shadow: 0 10px 25px rgba(0,0,0,.1); border: 1px solid #cbd5e1; color: #000; position: relative; margin: 0 auto; }
     .inv-header { display:flex; justify-content:space-between; border-bottom:3px solid #0284c7; padding-bottom:15px; margin-bottom:20px; }
     .inv-title h1 { font-size:26px; font-weight:900; color:#075985; line-height:1.1; margin-bottom:5px; }
-    .inv-title p { font-size:11px; color:#64748b; }
-    .inv-period { text-align:right; }
-    .inv-period h2 { font-size:14px; color:#64748b; text-transform:uppercase; }
-    .inv-period h3 { font-size:22px; font-weight:900; color:#0f172a; margin-bottom:5px; }
     .inv-profile { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:15px; margin-bottom:20px; display:flex; gap:20px; }
     .inv-profile-table { width:100%; }
     .inv-profile-table td { padding:4px 8px; border:none; font-size:12px; }
     .inv-profile-table td:first-child { font-weight:bold; color:#64748b; width:120px; }
-    .inv-profile-table td:last-child { font-weight:bold; color:#0f172a; }
     .inv-section-title { font-size:14px; font-weight:900; color:#075985; margin-bottom:10px; border-bottom:2px solid #e2e8f0; padding-bottom:5px; }
     .inv-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
     .inv-table th { background: #0284c7; color: #fff; padding: 8px 10px; font-size: 11px; text-align:left; }
     .inv-table td { border: 1px solid #e2e8f0; padding: 8px 10px; font-size: 12px; }
-    .inv-summary { display:flex; justify-content:flex-end; margin-top:20px; }
-    .inv-summary-box { background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:15px 20px; min-width:250px; }
-    .inv-summary-row { display:flex; justify-content:space-between; margin-bottom:5px; font-size:12px; }
-    .inv-summary-row.total { font-size:16px; font-weight:900; color:#059669; border-top:1px dashed #bbf7d0; padding-top:10px; margin-top:5px; }
 
     #loadingOverlay { position:fixed; inset:0; background:rgba(255,255,255,0.85); display:none; align-items:center; justify-content:center; z-index:99999; }
     #loadingOverlay.show { display:flex; }
@@ -132,8 +120,7 @@
         #printArea { display: block; position:absolute; left:0; top:0; width:100%; background:#fff; padding:20px; }
         .no-print { display: none !important; }
         #printArea h2 { text-align: center; font-size: 18px; margin-bottom: 15px; }
-        #printArea table { width: 100%; border-collapse: collapse; }
-        #printArea th, #printArea td { border: 1px solid #000; padding: 4px; text-align: left; font-size: 11px; }
+        #printArea th, #printArea td { border: 1px solid #000; padding: 4px; font-size: 11px; }
 
         #invoiceArea, #invoiceArea * { visibility: visible; }
         #invoiceArea { position:absolute; left:0; top:0; width:100%; box-shadow:none; border:none; }
@@ -184,7 +171,7 @@
 
     <div class="form-header no-print">
         <h1>CDSC MANAGEMENT SYSTEM</h1>
-        <div style="display:flex; gap:10px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <div class="user-info" onclick="toggleViewMode()" id="btnViewMode" style="background:#f59e0b;">📱 Mode HP</div>
             <div class="user-info" id="userBtn" onclick="handleLogout()">🚪 LOGOUT</div>
         </div>
@@ -360,7 +347,7 @@
                 </div>
             </div>
             <div style="background:#fff; padding:10px 16px; display:flex; gap:10px; flex-wrap:wrap; border-bottom:1px solid #e2e8f0;" class="no-print">
-                <input type="text" id="f_pres_nama" class="form-control" placeholder="🔍 Cari Nama..." oninput="loadRekapPresensi()" style="width:200px;">
+                <input type="text" id="f_pres_nama" class="form-control" placeholder="🔍 Cari Nama..." oninput="loadRekapPresensi()" style="width:200px; max-width:100%;">
                 <select id="f_pres_level" class="form-control" onchange="loadRekapPresensi()">
                     <option value="">Semua Kelas</option>
                     <option>Dasar</option><option>Pemula Awal</option><option>Pemula Berkembang</option><option>Lanjutan / Prestasi</option>
@@ -374,7 +361,7 @@
                     <option>Aktif</option><option>Off</option><option>Pendaftar Baru</option>
                 </select>
             </div>
-            <div class="container" style="overflow-x:auto;" id="matrixContainer"></div>
+            <div class="matrix-wrapper" id="matrixContainer"></div>
         </div>
 
         <div id="presPelatihArea" style="display:none;">
@@ -384,22 +371,22 @@
                     <button class="btn btn-outline coach-admin-only" id="btnModePelatih" onclick="toggleModePelatih()">✏️ Mode: Edit</button>
                 </div>
             </div>
-            <div class="container" style="overflow-x:auto;" id="matrixPelatihContainer"></div>
+            <div class="matrix-wrapper" id="matrixPelatihContainer"></div>
         </div>
     </div>
 
     <!-- PROGRES -->
     <div class="view" id="view-progres">
         <div class="toolbar">
-            <select class="form-control" id="pilihAtletProgres" onchange="loadFormProgres()" style="min-width:250px;"></select>
+            <select class="form-control" id="pilihAtletProgres" onchange="loadFormProgres()" style="min-width:250px; width:100%; max-width:300px;"></select>
             <div style="display:flex; gap:8px;">
                 <button class="btn btn-success coach-admin-only" onclick="simpanProgres()">💾 Simpan Progres</button>
                 <button class="btn btn-wa" onclick="generatePesanHarian()">📱 Copy Laporan WA</button>
             </div>
         </div>
         <div style="display:flex; gap:16px; margin:16px; flex-wrap:wrap;">
-            <div class="container" style="flex:2; margin:0; padding:20px;" id="formProgresContainer"></div>
-            <div class="container" style="flex:1; margin:0; padding:20px;">
+            <div class="container" style="flex:2; margin:0; padding:20px; min-width:300px;" id="formProgresContainer"></div>
+            <div class="container" style="flex:1; margin:0; padding:20px; min-width:300px;">
                 <h3 style="color:#075985; margin-bottom:15px;">Preview Pesan WA</h3>
                 <div class="wa-preview" id="waPreviewArea">Pilih atlet terlebih dahulu.</div>
             </div>
@@ -421,10 +408,10 @@
             </div>
             <button class="btn btn-success admin-only" onclick="buatTagihanMassal()">➕ Generate Tagihan</button>
         </div>
-        <div class="dash-grid" style="grid-template-columns: repeat(3, 1fr);">
-            <div class="dash-card" style="border-left-color:#059669; padding:15px;"><h3>Total Lunas</h3><div class="value" id="tagihLunas" style="font-size:20px;">Rp 0</div></div>
-            <div class="dash-card" style="border-left-color:#dc2626; padding:15px;"><h3>Total Belum Lunas</h3><div class="value" id="tagihBelum" style="font-size:20px;">Rp 0</div></div>
-            <div class="dash-card" style="border-left-color:#0284c7; padding:15px;"><h3>Total Keseluruhan</h3><div class="value" id="tagihTotal" style="font-size:20px;">Rp 0</div></div>
+        <div class="dash-grid" style="grid-template-columns: repeat(3, 1fr); gap:8px;">
+            <div class="dash-card" style="border-left-color:#059669; padding:15px;"><h3>Total Lunas</h3><div class="value" id="tagihLunas" style="font-size:18px;">Rp 0</div></div>
+            <div class="dash-card" style="border-left-color:#dc2626; padding:15px;"><h3>Total Belum Lunas</h3><div class="value" id="tagihBelum" style="font-size:18px;">Rp 0</div></div>
+            <div class="dash-card" style="border-left-color:#0284c7; padding:15px;"><h3>Total Keseluruhan</h3><div class="value" id="tagihTotal" style="font-size:18px;">Rp 0</div></div>
         </div>
         <div class="container" style="overflow-x:auto;">
             <table>
@@ -458,7 +445,7 @@
     <!-- LAPORAN -->
     <div class="view" id="view-laporan">
         <div class="toolbar no-print">
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <select class="form-control" id="pilihAtletLaporan" onchange="generateLaporan()"></select>
                 <select class="form-control" id="pilihBulanLaporan" onchange="generateLaporan()"></select>
             </div>
@@ -503,8 +490,6 @@ let isEditPelatih = false;
 let isEditAtlet = false;
 let isEditTagih = false;
 let currentProgresData = [];
-let currentHadirCount = 0;
-let currentLastLaporan = null;
 let isMobileView = false;
 
 const INDIKATOR_21 = [
@@ -901,12 +886,14 @@ async function buildAdminDashboard(bln, showFinance) {
         </div>
         <div class="container" style="padding:20px;">
             <h3 style="margin-bottom:10px; color:#075985;">Atlet Terbaru Bergabung</h3>
-            <table>
-                <thead><tr><th>Nama</th><th>KU</th><th>Level</th><th>Tanggal Gabung</th></tr></thead>
-                <tbody>
-                    ${terbaru.map(a => `<tr><td>${esc(a.nama)}</td><td>${esc(a.ku||'-')}</td><td>${esc(a.level||'-')}</td><td>${esc(a.tgl_gabung||'-')}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;">Tidak ada data</td></tr>'}
-                </tbody>
-            </table>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead><tr><th>Nama</th><th>KU</th><th>Level</th><th>Tanggal Gabung</th></tr></thead>
+                    <tbody>
+                        ${terbaru.map(a => `<tr><td>${esc(a.nama)}</td><td>${esc(a.ku||'-')}</td><td>${esc(a.level||'-')}</td><td>${esc(a.tgl_gabung||'-')}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;">Tidak ada data</td></tr>'}
+                    </tbody>
+                </table>
+            </div>
         </div>
     `;
 }
@@ -1014,7 +1001,6 @@ async function loadAtlet() {
     const fPaket = document.getElementById('f_paket').value;
     const fStatus = document.getElementById('f_status').value;
 
-    // Sinkronisasi status: Ambil data dari rekap_bulanan bulan berjalan
     const bln = thisMonthStr();
     const { data: rekapRes } = await sb.from('rekap_bulanan').select('atlet_id, status').eq('bulan', bln);
     const rekapMap = {};
@@ -1290,7 +1276,6 @@ function openModalPelatih(id) {
                 const { error } = await sb.from('pelatih').update(data).eq('id', id);
                 if (error) throw error;
             } else {
-                // Perbaikan: Hapus manual ID karena error 'alamat' dan biarkan Supabase generate
                 const { error } = await sb.from('pelatih').insert(data);
                 if (error) throw error;
             }
@@ -1580,6 +1565,15 @@ async function loadRekapPresensi() {
         ]);
 
         const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+        
+        // Hitung total hadir per tanggal
+        const dailyHadirCount = {};
+        (presRes.data || []).forEach(p => {
+            if (p.status === 'H') {
+                dailyHadirCount[p.tgl] = (dailyHadirCount[p.tgl] || 0) + 1;
+            }
+        });
+
         const filteredAtlet = DB.atlet.filter(a =>
             (a.nama||'').toLowerCase().includes(fNama) &&
             (!fLevel || a.level === fLevel) &&
@@ -1614,7 +1608,9 @@ async function loadRekapPresensi() {
         
         days.forEach(d => {
             const tglStr = `${bln}-${String(d).padStart(2,'0')}`;
-            html += `<th style="cursor:pointer; color:#0284c7; text-decoration:underline;" onclick="openModalPresensi('${tglStr}')" title="Klik untuk input kehadiran">${d}</th>`;
+            const dailyCount = dailyHadirCount[tglStr] || 0;
+            const countBadge = dailyCount > 0 ? `<br><span style="font-size:9px; color:#059669; font-weight:900;">(${dailyCount})</span>` : '';
+            html += `<th style="cursor:pointer; color:#0284c7; text-decoration:underline;" onclick="openModalPresensi('${tglStr}')" title="Klik untuk input kehadiran">${d}${countBadge}</th>`;
         });
         html += `<th>Hadir</th><th>Sisa Sesi</th></tr></thead><tbody>`;
 
@@ -1895,7 +1891,11 @@ async function generateWAText() {
                 const sisaLalu = (rk && rk.sisa_manual !== null && rk.sisa_manual !== undefined) ? rk.sisa_manual : autoSisaLalu;
                 const totalHadirBln = (presBln.data||[]).filter(p=>p.atlet_id===a.id).length;
                 const sisaSesi = sisaLalu + paket - totalHadirBln;
-                text += `${i+1}. ${a.nama} (KU: ${a.ku || '-'} | Paket: ${paket} | Sisa: ${sisaSesi} Sesi)\n`;
+                
+                // Perbaikan: Hapus kata "KU" ganda jika di database sudah ada "KU"
+                const kuText = a.ku ? (a.ku.toUpperCase().startsWith('KU') ? a.ku : `KU ${a.ku}`) : '-';
+                
+                text += `${i+1}. ${a.nama} (${kuText} | Paket: ${paket} | Sisa: ${sisaSesi} Sesi)\n`;
             });
             text += `\n`;
         }
@@ -1916,7 +1916,7 @@ async function loadFormProgres() {
             sb.from('presensi').select('*').eq('atlet_id', id).eq('status','H')
         ]);
         currentProgresData = progRes.data || [];
-        currentHadirCount = presRes.data ? presRes.data.length : 0;
+        let currentHadirCount = presRes.data ? presRes.data.length : 0;
 
         let html = `<h3 style="color:#075985; margin-bottom:15px;">Checklist 21 Indikator: ${esc(a.nama)}</h3>`;
         INDIKATOR_21.forEach((ind, index) => {
@@ -1971,7 +1971,6 @@ async function generatePesanHarian() {
     if (!a) return;
     const checked = [...document.querySelectorAll('#formProgresContainer input:checked')].map(cb => cb.getAttribute('data-sub'));
     
-    // Mengambil data dari presensi bulan ini
     const bln = thisMonthStr();
     const { data: rk } = await sb.from('rekap_bulanan').select('*').eq('atlet_id', id).eq('bulan', bln).maybeSingle();
     const paket = rk?.paket || a.paket || 8;
@@ -2013,7 +2012,6 @@ async function loadPenagihan() {
             const tag = (tagihanRes.data || []).find(t => t.atlet_id === a.id);
             const rk = (rekapRes.data || []).find(r => r.atlet_id === a.id);
             
-            // Sinkronisasi data dari presensi
             const paket = rk?.paket || a.paket || 8;
             const sisaLalu = rk?.sisa_manual || 0;
             const hadir = (presRes.data || []).filter(p => p.atlet_id === a.id).length;
@@ -2087,23 +2085,22 @@ async function buatTagihanMassal() {
 
     showLoading();
     try {
-        const [presRes, rekapRes] = await Promise.all([
+        const [presRes, rekapRes, existingTagRes] = await Promise.all([
             sb.from('presensi').select('atlet_id,status').gte('tgl', `${bln}-01`).lte('tgl', `${bln}-31`),
-            sb.from('rekap_bulanan').select('*').eq('bulan', bln)
+            sb.from('rekap_bulanan').select('*').eq('bulan', bln),
+            sb.from('tagihan').select('atlet_id').eq('bulan', bln)
         ]);
 
+        const existingTagIds = (existingTagRes.data || []).map(t => t.atlet_id);
         const newTagihan = [];
+        
         DB.atlet.forEach(a => {
             const rk = (rekapRes.data || []).find(r => r.atlet_id === a.id);
             const currentStatus = rk?.status || a.status;
 
-            // Hanya buat tagihan untuk atlet berstatus AKTIF / PENDAFTAR BARU di bulan tersebut
-            if (currentStatus === 'Aktif' || currentStatus === 'Pendaftar Baru') {
+            if ((currentStatus === 'Aktif' || currentStatus === 'Pendaftar Baru') && !existingTagIds.includes(a.id)) {
                 const paket = rk?.paket || a.paket || 8;
                 const tarif = a.tarif || 260000;
-                
-                // Cek apakah sudah ada tagihan bulan ini
-                const existing = (rekapRes.data || []).find(r => r.atlet_id === a.id); // Asumsi belum ada tabel tagihan di variabel ini
                 
                 newTagihan.push({
                     id: 'T' + Date.now() + Math.random().toString(36).substr(2,5),
@@ -2118,13 +2115,11 @@ async function buatTagihanMassal() {
         });
 
         if (newTagihan.length > 0) {
-            // Hapus tagihan lama di bulan tersebut agar tidak dobel
-            await sb.from('tagihan').delete().eq('bulan', bln);
             const { error } = await sb.from('tagihan').insert(newTagihan);
             if (error) throw error;
             toast(`${newTagihan.length} tagihan berhasil dibuat`);
         } else {
-            toast('Tidak ada atlet Aktif untuk ditagih');
+            toast('Semua atlet aktif sudah memiliki tagihan bulan ini');
         }
         loadPenagihan();
     } catch (e) { alert('Gagal generate: ' + e.message); } finally { hideLoading(); }

@@ -21,6 +21,15 @@
     body.mobile-mode .sheet-tab { padding:12px 15px; font-size:11px; }
     body.mobile-mode .inv-profile { flex-direction:column; gap:10px; }
     body.mobile-mode .form-group input, body.mobile-mode .form-group select, body.mobile-mode .form-group textarea { width:100%; font-size:16px !important; }
+    body.mobile-mode .a4-paper { width:100%; min-height:auto; padding:15px; margin:0; border:none; }
+
+    /* CSS KALENDER MOBILE (LIST VIEW) */
+    body.mobile-mode .calendar-grid { display:block; }
+    body.mobile-mode .calendar-grid .header-cal { display:none; }
+    body.mobile-mode .calendar-day-box { min-height:auto !important; display:flex; justify-content:space-between; align-items:center; text-align:left; padding:12px 10px; border-bottom:1px solid #e2e8f0; }
+    body.mobile-mode .calendar-day-box:empty { display:none; }
+    body.mobile-mode .calendar-day-box .tgl-mobile { font-weight:800; color:#075985; }
+    body.mobile-mode .calendar-day-box .evt-mobile { font-size:11px; background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-weight:700; }
     
     /* SCROLLABLE TABLE CONTAINER */
     .table-responsive { width:100%; overflow-x:auto; -webkit-overflow-scrolling: touch; border:1px solid #cbd5e1; background:#fff; }
@@ -32,13 +41,6 @@
     .matrix-table .i { background:#dbeafe; color:#1e40af; }
     .matrix-table .s { background:#fef3c7; color:#92400e; }
     .matrix-table .a { background:#fee2e2; color:#991b1b; }
-    
-    /* KALENDER MOBILE */
-    .calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
-    .calendar-grid > div { padding:8px 4px; min-height:60px; text-align:center; border-radius:6px; }
-    body.mobile-mode .calendar-grid { display:block; }
-    body.mobile-mode .calendar-grid > div:not(.header-cal) { min-height:auto; display:flex; justify-content:space-between; align-items:center; text-align:left; padding:10px; border-bottom:1px solid #eee; }
-    body.mobile-mode .calendar-grid > div:not(.header-cal):empty { display:none; } /* Sembunyikan kotak kosong */
 
     /* CSS Dasar */
     .auth-wrapper { position:fixed; inset:0; background:#e2e8f0; display:flex; align-items:center; justify-content:center; z-index:9999; padding:20px; }
@@ -360,6 +362,10 @@
                     <option value="">Semua Kelas</option>
                     <option>Dasar</option><option>Pemula Awal</option><option>Pemula Berkembang</option><option>Lanjutan / Prestasi</option>
                 </select>
+                <select id="f_pres_ku" class="form-control" onchange="loadRekapPresensi()">
+                    <option value="">Semua KU</option>
+                    <option>KU VI+</option><option>KU VI</option><option>KU V</option><option>KU IV</option><option>KU III</option><option>KU II</option><option>KU I</option>
+                </select>
                 <select id="f_pres_status" class="form-control" onchange="loadRekapPresensi()">
                     <option value="">Semua Status</option>
                     <option>Aktif</option><option>Off</option><option>Pendaftar Baru</option>
@@ -535,6 +541,10 @@ function toggleViewMode() {
     isMobileView = !isMobileView;
     document.body.classList.toggle('mobile-mode', isMobileView);
     document.getElementById('btnViewMode').textContent = isMobileView ? '💻 Mode Desktop' : '📱 Mode HP';
+    if (isMobileView) {
+        document.getElementById('view-kalender').classList.add('active');
+        loadKalender();
+    }
 }
 
 function hitungKU(tglLahir) {
@@ -2086,8 +2096,12 @@ async function toggleStatusTagihan(atletId, bln, currStatus) {
 
 async function updateTagihanInline(atletId, bln, field, val) {
     if (currentRole !== 'super_admin') return;
-    showLoading();
     try {
+        // Sinkronisasi paket ke rekap bulanan jika mengubah paket
+        if (field === 'paket') {
+            await sb.from('rekap_bulanan').upsert({ atlet_id: atletId, bulan: bln, paket: parseInt(val) || 8 }, { onConflict: 'atlet_id,bulan' });
+        }
+        
         const { data: existing } = await sb.from('tagihan').select('id').eq('atlet_id', atletId).eq('bulan', bln).maybeSingle();
         let updateData = {};
         if (field === 'paket') updateData = { paket_sesi: val };
@@ -2110,8 +2124,7 @@ async function updateTagihanInline(atletId, bln, field, val) {
             });
         }
         toast('Data diperbarui');
-        // Jangan reload penuh agar tidak berat, cukup refresh nilai di background nanti jika perlu
-    } catch (e) { alert(e.message); } finally { hideLoading(); }
+    } catch (e) { alert(e.message); }
 }
 
 async function buatTagihanMassal() {
@@ -2179,14 +2192,15 @@ async function loadKalender() {
         const tgl = `${bln}-${String(d).padStart(2,'0')}`;
         const isToday = tgl === today;
         const evts = DB.events.filter(e => e.tgl === tgl);
-        html += `<div style="min-height:60px; padding:5px; border:1px solid #e2e8f0; background:${isToday?'#e0f2fe':'#fff'}; position:relative;">
-            <div style="font-weight:bold; margin-bottom:5px;">${d}</div>
-            ${evts.map(e => `<div style="font-size:10px; background:#0284c7; color:#fff; padding:2px; border-radius:4px; margin-bottom:2px;">${esc(e.nama_event)}</div>`).join('')}
+        
+        const mobileStyle = isMobileView ? 'calendar-day-box' : '';
+        html += `<div class="${mobileStyle}" style="min-height:60px; padding:5px; border:1px solid #e2e8f0; background:${isToday?'#e0f2fe':'#fff'}; position:relative;">
+            <div style="font-weight:bold; margin-bottom:5px;" class="${isMobileView ? 'tgl-mobile' : ''}">${d} ${isMobileView ? formatBulan(bln).split(' ')[0] : ''}</div>
+            ${evts.map(e => `<div style="font-size:10px; background:#0284c7; color:#fff; padding:2px; border-radius:4px; margin-bottom:2px;" class="${isMobileView ? 'evt-mobile' : ''}">${esc(e.nama_event)}</div>`).join('')}
         </div>`;
     }
     document.getElementById('calendarGrid').innerHTML = html;
 
-    // Tampilkan SEMUA event, tidak hanya bulan ini
     const allEvents = [...DB.events].sort((a,b) => new Date(a.tgl) - new Date(b.tgl));
     document.getElementById('listEvent').innerHTML = allEvents.map(e => `<li style="padding:5px; border-bottom:1px solid #eee;"><b>${esc(e.tgl)}</b> - ${esc(e.nama_event)}</li>`).join('') || '<li>Tidak ada event.</li>';
 }
@@ -2240,7 +2254,6 @@ async function generateLaporan() {
 
         const progTuntas = (progRes.data || []).map(p => p.nama_item);
 
-        // REDAKSI KEMAJUAN INDIKATOR (Hanya yang terceklis)
         let progHtml = '';
         INDIKATOR_21.forEach((ind) => {
             const tuntasSubs = ind.subs.filter(sub => progTuntas.includes(sub));

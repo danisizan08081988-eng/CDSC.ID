@@ -1399,6 +1399,8 @@ async function loadPendaftaranReview() {
                     <button class="btn btn-success" style="padding:3px 8px;" onclick="approvePendaftaran('${esc(p.id)}')">Setujui</button>
                     <button class="btn btn-danger" style="padding:3px 8px;" onclick="rejectPendaftaran('${esc(p.id)}')">Tolak</button>
                 ` : '-'}
+                <!-- TOMBOL HAPUS BARU -->
+                <button class="btn btn-danger" style="padding:3px 8px; margin-left:4px;" onclick="hapusPendaftaran('${esc(p.id)}')">Hapus</button>
             </td>
         </tr>
     `).join('') || '<tr><td colspan="8" style="text-align:center;">Belum ada pendaftaran masuk</td></tr>';
@@ -1465,6 +1467,20 @@ async function rejectPendaftaran(id) {
         await loadPendaftaranReview();
     } catch (e) {
         alert('Gagal menolak: ' + (e.message || 'Coba lagi'));
+    } finally { hideLoading(); }
+}
+
+// FUNGSI BARU: HAPUS PENDAFTARAN
+async function hapusPendaftaran(id) {
+    if (!confirm('Yakin ingin menghapus data pendaftaran ini secara permanen?')) return;
+    showLoading();
+    try {
+        const { error } = await sb.from('pendaftaran_masuk').delete().eq('id', id);
+        if (error) throw error;
+        toast('Data pendaftaran berhasil dihapus');
+        await loadPendaftaranReview();
+    } catch (e) {
+        alert('Gagal menghapus: ' + e.message);
     } finally { hideLoading(); }
 }
 
@@ -1965,12 +1981,15 @@ async function simpanProgres() {
     if (!['super_admin','pelatih'].includes(currentRole)) return alert('Hanya pelatih/admin');
     const id = document.getElementById('pilihAtletProgres').value;
     if (!id) return alert('Pilih atlet!');
+    
     const checked = [...document.querySelectorAll('#formProgresContainer input:checked')].map(cb => ({
         atlet_id: id,
+        kurikulum_id: cb.getAttribute('data-main'),
         nama_item: cb.getAttribute('data-sub'),
         status: 'TUNTAS',
         tgl: todayStr()
     }));
+    
     const uniqueChecked = Array.from(new Set(checked.map(c => c.nama_item))).map(nama_item => checked.find(c => c.nama_item === nama_item));
     showLoading();
     try {
@@ -1982,7 +2001,7 @@ async function simpanProgres() {
         }
         toast('Progres disimpan!');
         loadFormProgres();
-    } catch (e) { alert(e.message); } finally { hideLoading(); }
+    } catch (e) { alert('Gagal Simpan: ' + e.message); } finally { hideLoading(); }
 }
 
 async function generatePesanHarian() {
@@ -2097,7 +2116,6 @@ async function toggleStatusTagihan(atletId, bln, currStatus) {
 async function updateTagihanInline(atletId, bln, field, val) {
     if (currentRole !== 'super_admin') return;
     try {
-        // Sinkronisasi paket ke rekap bulanan jika mengubah paket
         if (field === 'paket') {
             await sb.from('rekap_bulanan').upsert({ atlet_id: atletId, bulan: bln, paket: parseInt(val) || 8 }, { onConflict: 'atlet_id,bulan' });
         }
